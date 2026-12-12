@@ -37,13 +37,14 @@ td.x.y{background:var(--flag);box-shadow:inset 4px 0 var(--flagl);font-weight:80
 td.x.y span{font-weight:400;color:var(--mute);font-size:12px;margin-left:4px}
 td.x.z{color:var(--mute)}
 .hg{background:var(--card);border:2px solid var(--flagl);border-radius:10px;padding:12px 14px;margin:12px 0}
-.hg b{font-size:16px}.hg .opts{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.qs{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px;margin:12px 0}.qs .hg{margin:0}.hg b{font-size:16px}.hg .opts{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
 .hg label{display:flex;align-items:center;gap:6px;min-height:40px;padding:0 14px;border:1.5px solid var(--line);border-radius:999px;cursor:pointer;font-weight:700}
 .hg label:has(input:checked){background:var(--g);color:#fff;border-color:var(--g)}
 .hg input{accent-color:#F4C300;width:18px;height:18px}
 .alert{margin-top:10px;padding:10px 12px;border-radius:8px;background:var(--flag);border-left:5px solid var(--ts);font-weight:700}
 .ab{background:var(--card);border:1px solid var(--line);border-left:5px solid var(--g);border-radius:8px;padding:10px 12px;margin:10px 0;font-size:14px}
 .sug{margin:10px 0;padding:12px;border-radius:8px;background:var(--flag);border-left:5px solid var(--flagl);font-size:14px}
+td.o small.abn{display:block;margin-top:6px;padding:6px 8px;border-radius:6px;background:var(--flag);border-left:4px solid var(--ts);color:var(--ink);font-size:13px;font-weight:700}
 td.o small{display:block;margin-top:4px;font-size:11.5px;color:var(--mute);font-weight:400;line-height:1.3}
 mark{background:#F4C300;color:#14211c;border-radius:3px}
 .fn{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin-top:16px;font-size:13px;color:var(--mute)}
@@ -59,11 +60,13 @@ mark{background:#F4C300;color:#14211c;border-radius:3px}
 </div></header>
 <nav class="az" aria-label="Filter by surgical service"><div class="wrap" id="az"></div></nav>
 <main><div class="wrap">
-<div class="hg" role="group" aria-labelledby="hgq"><b id="hgq">Is the patient's hemoglobin less than 8 g/dL?</b>
+<div class="qs"><div class="hg" role="group" aria-labelledby="hgq"><b id="hgq">Is the patient's hemoglobin less than 8 g/dL?</b>
 <div class="opts"><label><input type="radio" name="hg" value="yes"> Yes, Hgb &lt; 8</label><label><input type="radio" name="hg" value="no"> No, Hgb 8 or higher</label><label><input type="radio" name="hg" value="unk" checked> Not known yet</label></div>
 <div id="hgmsg" aria-live="polite"></div></div>
-<div class="ab"><b>Known red cell antibodies?</b> If a type and screen is being done and the patient has a history of known antibodies to blood, consider a type and cross available on the day of surgery.</div>
-<p class="note"><b>Type &amp; Screen (T&amp;S)</b> = preop type and screen recommended. <b>None</b> = no preop blood order. Gold cell = maximum units that may be cross match reserved if a type and cross is ordered; a dash means no cross match reserve is listed. Hematocrit under 24 is an indication for a preop type and screen regardless of procedure.</p>
+<div class="hg" role="group" aria-labelledby="abq"><b id="abq">Does the patient have red cell antibodies?</b>
+<div class="opts"><label><input type="radio" name="ab" value="yes"> Known antibodies</label><label><input type="radio" name="ab" value="no"> No known antibodies</label><label><input type="radio" name="ab" value="unk" checked> Unknown</label></div>
+<div id="abmsg" aria-live="polite"></div></div></div>
+<p class="note"><b>Type &amp; Screen (T&amp;S)</b> = preop type and screen recommended. <b>None</b> = no preop blood order. Gold cell = maximum units that may be cross match reserved if a type and cross is ordered; a dash means no cross match reserve is listed. Hemoglobin under 8 is an indication for a preop type and screen regardless of procedure.</p>
 <table><thead><tr><th>Procedure</th><th>Preoperative order</th><th>Max cross match reserve</th></tr></thead><tbody id="tb"></tbody></table>
 <div class="fn"><b>Notes from the schedule.</b> Robotic and laparoscopic procedures are treated the same as open procedures unless a formal recommendation is made. The preoperative order is a recommendation for a type and screen; the cross match number is the maximum units that could be reserved for the case. Source: UAB MSBOS Version 5.1, 7/29/2026. For quality improvement and local use only. Decision support only; confirm against the current official document.</div>
 </div></main>
@@ -73,7 +76,7 @@ const D={"sections":["General Surgery","Burn Surgery","Interventional Radiology 
 const SYN={thr:["total hip replacement","hip arthroplasty"],tha:["total hip replacement"],tkr:["total knee replacement"],tka:["total knee replacement"],hip:["hip"],knee:["knee"],csection:["cesarean section"],cs:["cesarean section"],"c section":["cesarean section"],caesarean:["cesarean"],aaa:["abdominal aortic aneurysm"],evar:["endo repair aortic aneurysm"],cabg:["coronary artery bypass grafting"],tavr:["transcatheter aortic valve"],tevar:["thoracic endovascular aortic repair"],turp:["transurethral resection prostate"],turbt:["transurethral resection bladder tumor"],tips:["transjugular intrahepatic portosystemic shunt"],lvad:["left ventricular assist device"],whipple:["whipple pancreatoduodenectomy radical pancreatectomy"],pancreaticoduodenectomy:["whipple pancreatectomy"],cea:["carotid endarterectomy"],acdf:["acdf cervical"],hipec:["hipec"],dbs:["deep brain stimulation electrode"],pcnl:["nephrolithotomy percutaneous"],"d&c":["d&e"],dande:["d&e"],appy:["appendectomy"],appendix:["appendectomy"],chole:["cholecystectomy"],gallbladder:["cholecystectomy"],"lap chole":["cholecystectomy"],hernia:["hernias"],tonsils:["tonsillectomy"],adenoids:["adenoidectomy"],womb:["hysterectomy"],uterus:["hysterectomy uterus"],cesarian:["cesarean"],csect:["cesarean section"],gastric:["gastrectomy gastric bypass"],bariatric:["sleeve gastric bypass duodenal switch banding"],sleeve:["sleeve gastrectomy"],bypass:["bypass"],heart:["cardiac cabg valve transplant"],valve:["valve"],kidney:["nephrectomy renal kidney"],renal:["kidney nephrectomy"],bowel:["colon small bowel enterostomy colectomy"],colon:["colon colectomy"],colectomy:["colon resection colectomy"],liver:["hepatectomy liver"],hepatic:["hepatectomy liver"],lung:["lung lobectomy pneumonectomy"],spine:["spine fusion laminectomy"],back:["laminectomy fusion discectomy spine"],fusion:["fusion"],brain:["craniotomy cranial"],skull:["craniotomy skull"],head:["craniotomy"],neck:["neck dissection"],thyroid:["thyroidectomy"],breast:["mastectomy mammoplasty"],bladder:["cystectomy bladder"],prostate:["prostatectomy prostate"],testicle:["orchiectomy testis"],testis:["orchiectomy testis"],vasectomy:["vasovasostomy"],fracture:["fracture fixation orif"],orif:["open reduction"],broken:["fracture"],amputation:["amputation"],ak:["amputation"],bk:["amputation"],ent:["otolaryngology"],ob:["obstetrics"],gyn:["gynecology"],oms:["oral maxillofacial"],cv:["thoracic cardiac"],cvor:["thoracic cardiac"],ir:["interventional radiology"],ortho:["orthopedics"],uro:["urology"],gi:["general surgery"],neuro:["neurosurgery"],plastics:["plastic"],vasc:["vascular"],tx:["transplant"],ercp:["bile duct"],cath:["angiogram"],stent:["stent"],cyst:["cyst"],port:["port placement"],picc:["central line"],line:["line placement"],cvc:["central line"],scope:["arthroscopy endoscopic"],lap:["laparoscopic laparoscopy"],robot:["robot robotic"]};
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const q=document.getElementById('q'),xm=document.getElementById('xm'),tb=document.getElementById('tb'),az=document.getElementById('az'),n=document.getElementById('n');
-let sec=-1,hg='unk';
+let sec=-1,hg='unk',ab='unk';
 const norm=s=>String(s).toLowerCase().replace(/&/g,' and ').replace(/[^a-z0-9]+/g,' ').trim();
 const ROWW=ROWS.map(r=>norm(r[1]+' '+SEC[r[0]]).split(' '));
 const VOC=[...new Set(ROWW.flat())].filter(w=>w.length>2);
@@ -144,12 +147,13 @@ function render(){
  for(const i of idx){const r=ROWS[i];
   if(R.mode==='ok'||R.mode==='all'){if(R.mode==='all'&&r[0]!==last||false){out+=`<tr class="L"><td colspan="3">${esc(SEC[r[0]])}</td></tr>`;last=r[0]}}
   const ts=r[2]||hg==='yes';
-  out+=`<tr><td class="p">${hl(r[1],R.toks)}<small>${esc(SEC[r[0]])}${r[4]?' · '+esc(r[4]):''}</small></td><td class="o"><span class="b ${ts?'t':'n'}">${ts?'Type &amp; Screen':'None'}</span>${(hg==='yes'&&!r[2])?'<small>Because Hgb &lt; 8 (MSBOS lists none for this procedure).</small>':''}${ts?'<small>Known red cell antibodies? Consider a type and cross available day of surgery.</small>':''}</td><td class="x ${r[3]?'y':'z'}">${r[3]?r[3]+' unit'+(r[3]>1?'s':'')+'<span>max reserve</span>':'—'}</td></tr>`}
+  out+=`<tr><td class="p">${hl(r[1],R.toks)}<small>${esc(SEC[r[0]])}${r[4]?' · '+esc(r[4]):''}</small></td><td class="o"><span class="b ${ts?'t':'n'}">${ts?'Type &amp; Screen':'None'}</span>${(hg==='yes'&&!r[2])?'<small>Because Hgb &lt; 8 (MSBOS lists none for this procedure).</small>':''}${(ts&&ab==='yes')?'<small class="abn">Known antibodies: consider a type and cross available on the day of surgery.</small>':''}</td><td class="x ${r[3]?'y':'z'}">${r[3]?r[3]+' unit'+(r[3]>1?'s':'')+'<span>max reserve</span>':'—'}</td></tr>`}
  let msg='';
- const notIn=`<tr><td colspan="3"><div class="sug"><b>Not found in the MSBOS?</b> If this procedure is not on the schedule, consider the patient's current hemoglobin and the risk of bleeding, and order a type and screen if it seems appropriate with clinical judgment.${hg==='yes'?' <b>Hgb &lt; 8: type and screen recommended.</b>':''} If known red cell antibodies, consider a type and cross available on the day of surgery.</div></td></tr>`;
+ const notIn=`<tr><td colspan="3"><div class="sug"><b>Not found in the MSBOS?</b> If this procedure is not on the schedule, consider the patient's current hemoglobin and the risk of bleeding, and order a type and screen if it seems appropriate with clinical judgment.${hg==='yes'?' <b>Hgb &lt; 8: type and screen recommended.</b>':''}${ab==='yes'?' <b>Known antibodies: consider a type and cross available on the day of surgery.</b>':''}</div></td></tr>`;
  if(R.mode==='none'){const dm=didYouMean(R.toks);msg=notIn+`<tr><td colspan="3">No procedures match “${esc(q.value)}”. ${dm.length?'Did you mean: '+dm.map(w=>`<a href="#" data-dm="${esc(w)}">${esc(w)}</a>`).join(', ')+'? ':''}Try a shorter word, a service name, or clear the filters.</td></tr>`}
  else if(R.mode==='loose'){const dm=didYouMean(R.toks);msg=notIn;if(dm.length)msg+=`<tr class="L"><td colspan="3">Did you mean: ${dm.map(w=>`<a href="#" data-dm="${esc(w)}">${esc(w)}</a>`).join(', ')}?</td></tr>`}
- const hm=document.getElementById('hgmsg');hm.innerHTML=hg==='yes'?'<div class="alert">Hemoglobin under 8: type and screen recommended for any procedure. Notify the surgical team of the critical anemia.</div>':hg==='unk'?'<div class="note" style="margin:8px 0 0">Answer this first: Hgb under 8 means a type and screen regardless of procedure (the schedule also lists Hct under 24 as an indication).</div>':'';
+ const hm=document.getElementById('hgmsg');hm.innerHTML=hg==='yes'?'<div class="alert">Hemoglobin under 8: type and screen recommended for any procedure. Notify the surgical team of the critical anemia.</div>':hg==='unk'?'<div class="note" style="margin:8px 0 0">Answer this first: Hgb under 8 means a type and screen regardless of procedure.</div>':'';
+ const am=document.getElementById('abmsg');am.innerHTML=ab==='yes'?'<div class="alert">Known antibodies: if a type and screen is done, consider a type and cross available on the day of surgery.</div>':ab==='unk'?'<div class="note" style="margin:8px 0 0">If a type and screen is being done, check the history for known red cell antibodies.</div>':'';
  tb.innerHTML=msg+out;
  az.innerHTML=`<button class="${sec<0?'on':''}" data-s="-1">All services</button>`+SEC.map((s,i)=>`<button class="${sec===i?'on':''}" data-s="${i}" aria-pressed="${sec===i}">${esc(s)}</button>`).join('');
  n.textContent=R.mode==='loose'?`${idx.length} closest options`:`${idx.length} of ${ROWS.length} procedures`;
@@ -159,6 +163,7 @@ az.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
 for(const ev of ['input','keyup','change'])q.addEventListener(ev,render);
 xm.addEventListener('change',render);
 document.querySelectorAll('input[name=hg]').forEach(r=>r.addEventListener('change',()=>{hg=r.value;render()}));
+document.querySelectorAll('input[name=ab]').forEach(r=>r.addEventListener('change',()=>{ab=r.value;render()}));
 render();
 }
 </script>
