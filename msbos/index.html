@@ -21,7 +21,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Public Sans",
 .az .wrap{display:flex;gap:4px;overflow-x:auto;scrollbar-width:thin}
 .az button{flex:none;white-space:nowrap;font:inherit;display:inline-flex;align-items:center;justify-content:center;padding:0 12px;min-height:36px;border-radius:999px;border:1px solid var(--line);background:var(--card);font-weight:700;font-size:14px;color:var(--gd);cursor:pointer}
 .az button:hover,.az button:focus-visible{background:var(--g);color:#fff;outline:none}
-.az button.on{background:var(--g);color:#fff;border-color:var(--g)}
+.az button.on{background:var(--g);color:#fff;border-color:var(--g);box-shadow:0 0 0 3px #F4C300;position:relative}.az button.on::after{content:' ✕';font-weight:800}.az button[data-s='-1'].on::after{content:''}
 main{padding:8px max(4vw,16px) 40px}
 .note{font-size:13px;color:var(--mute);margin:12px 0}
 table{width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--line);font-size:15px}
@@ -111,7 +111,7 @@ function tokScore(t,i){
 function search(raw){
  let toks=norm(raw).split(' ').filter(Boolean);
  if(toks.length>1){const j=toks.join('');if(SYN[j]||SYN[toks.join(' ')])toks=[SYN[toks.join(' ')]?toks.join(' '):j]}
- if(!toks.length)return{hits:ROWS.map((_,i)=>i),mode:'all',toks};
+ if(!toks.length)return{hits:ROWS.map((_,i)=>i).filter(i=>(sec<0||ROWS[i][0]===sec)&&(!xm.checked||ROWS[i][3])),mode:'all',toks};
  const sc=[];
  for(let i=0;i<ROWS.length;i++){
   if(sec>=0&&ROWS[i][0]!==sec)continue;if(xm.checked&&!ROWS[i][3])continue;
@@ -151,11 +151,11 @@ function render(){
  else if(R.mode==='loose'){const dm=didYouMean(R.toks);msg=notIn;if(dm.length)msg+=`<tr class="L"><td colspan="3">Did you mean: ${dm.map(w=>`<a href="#" data-dm="${esc(w)}">${esc(w)}</a>`).join(', ')}?</td></tr>`}
  const hm=document.getElementById('hgmsg');hm.innerHTML=hg==='yes'?'<div class="alert">Hemoglobin under 8: type and screen recommended for any procedure. Notify the surgical team of the critical anemia.</div>':hg==='unk'?'<div class="note" style="margin:8px 0 0">Answer this first: Hgb under 8 means a type and screen regardless of procedure (the schedule also lists Hct under 24 as an indication).</div>':'';
  tb.innerHTML=msg+out;
- az.innerHTML=`<button class="${sec<0?'on':''}" data-s="-1">All services</button>`+SEC.map((s,i)=>`<button class="${sec===i?'on':''}" data-s="${i}">${esc(s)}</button>`).join('');
+ az.innerHTML=`<button class="${sec<0?'on':''}" data-s="-1">All services</button>`+SEC.map((s,i)=>`<button class="${sec===i?'on':''}" data-s="${i}" aria-pressed="${sec===i}">${esc(s)}</button>`).join('');
  n.textContent=R.mode==='loose'?`${idx.length} closest options`:`${idx.length} of ${ROWS.length} procedures`;
 }
 tb.addEventListener('click',e=>{const a=e.target.closest('a[data-dm]');if(!a)return;e.preventDefault();q.value=a.dataset.dm;render();q.focus()});
-az.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;sec=+b.dataset.s;render()});
+az.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const v=+b.dataset.s;sec=(v===sec)?-1:v;render()});
 for(const ev of ['input','keyup','change'])q.addEventListener(ev,render);
 xm.addEventListener('change',render);
 document.querySelectorAll('input[name=hg]').forEach(r=>r.addEventListener('change',()=>{hg=r.value;render()}));
