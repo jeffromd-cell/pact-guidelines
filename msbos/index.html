@@ -60,13 +60,14 @@ mark{background:#F4C300;color:#14211c;border-radius:3px}
 </div></header>
 <nav class="az" aria-label="Filter by surgical service"><div class="wrap" id="az"></div></nav>
 <main><div class="wrap">
-<div class="qs"><div class="hg" role="group" aria-labelledby="hgq"><b id="hgq">Is the patient's hemoglobin less than 8 g/dL?</b>
-<div class="opts"><label><input type="radio" name="hg" value="yes"> Yes, Hgb &lt; 8</label><label><input type="radio" name="hg" value="no"> No, Hgb 8 or higher</label><label><input type="radio" name="hg" value="unk" checked> Not known yet</label></div>
+<div class="qs"><div class="hg" role="group" aria-labelledby="hgq"><b id="hgq">Hemoglobin (g/dL)</b>
+<div class="opts"><label><input type="radio" name="hg" value="no"> Hgb &gt; 8</label><label><input type="radio" name="hg" value="yes"> Hgb &lt; 8</label><label><input type="radio" name="hg" value="unk" checked> Unknown</label></div>
+<div class="note" style="margin:6px 0 0">Exactly 8 counts as "Hgb &gt; 8".</div>
 <div id="hgmsg" aria-live="polite"></div></div>
 <div class="hg" role="group" aria-labelledby="abq"><b id="abq">Does the patient have red cell antibodies?</b>
 <div class="opts"><label><input type="radio" name="ab" value="yes"> Known antibodies</label><label><input type="radio" name="ab" value="no"> No known antibodies</label><label><input type="radio" name="ab" value="unk" checked> Unknown</label></div>
 <div id="abmsg" aria-live="polite"></div></div></div>
-<p class="note"><b>Type &amp; Screen (T&amp;S)</b> = preop type and screen recommended. <b>None</b> = no preop blood order. Gold cell = maximum units that may be cross match reserved if a type and cross is ordered; a dash means no cross match reserve is listed. Hemoglobin under 8 is an indication for a preop type and screen regardless of procedure.</p>
+<p class="note"><b>Type &amp; Screen (T&amp;S)</b> = preop type and screen recommended. <b>None</b> = no preop blood order. Gold cell = maximum units that may be cross match reserved if a type and cross is ordered; a dash means no cross match reserve is listed. Hgb &lt; 8 is an indication for a preop type and screen regardless of procedure.</p>
 <table><thead><tr><th>Procedure</th><th>Preoperative order</th><th>Max cross match reserve</th></tr></thead><tbody id="tb"></tbody></table>
 <div class="fn"><b>Notes from the schedule.</b> Robotic and laparoscopic procedures are treated the same as open procedures unless a formal recommendation is made. The preoperative order is a recommendation for a type and screen; the cross match number is the maximum units that could be reserved for the case. Source: UAB MSBOS Version 5.1, 7/29/2026. For quality improvement and local use only. Decision support only; confirm against the current official document.</div>
 </div></main>
@@ -152,7 +153,7 @@ function render(){
  const notIn=`<tr><td colspan="3"><div class="sug"><b>Not found in the MSBOS?</b> If this procedure is not on the schedule, consider the patient's current hemoglobin and the risk of bleeding, and order a type and screen if it seems appropriate with clinical judgment.${hg==='yes'?' <b>Hgb &lt; 8: type and screen recommended.</b>':''}${ab==='yes'?' <b>Known antibodies: consider a type and cross available on the day of surgery.</b>':''}</div></td></tr>`;
  if(R.mode==='none'){const dm=didYouMean(R.toks);msg=notIn+`<tr><td colspan="3">No procedures match “${esc(q.value)}”. ${dm.length?'Did you mean: '+dm.map(w=>`<a href="#" data-dm="${esc(w)}">${esc(w)}</a>`).join(', ')+'? ':''}Try a shorter word, a service name, or clear the filters.</td></tr>`}
  else if(R.mode==='loose'){const dm=didYouMean(R.toks);msg=notIn;if(dm.length)msg+=`<tr class="L"><td colspan="3">Did you mean: ${dm.map(w=>`<a href="#" data-dm="${esc(w)}">${esc(w)}</a>`).join(', ')}?</td></tr>`}
- const hm=document.getElementById('hgmsg');hm.innerHTML=hg==='yes'?'<div class="alert">Hemoglobin under 8: type and screen recommended for any procedure. Notify the surgical team of the critical anemia.</div>':hg==='unk'?'<div class="note" style="margin:8px 0 0">Answer this first: Hgb under 8 means a type and screen regardless of procedure.</div>':'';
+ const hm=document.getElementById('hgmsg');hm.innerHTML=hg==='yes'?'<div class="alert">Hgb &lt; 8: type and screen recommended for any procedure. Notify the surgical team of the critical anemia.</div>':hg==='unk'?'<div class="note" style="margin:8px 0 0">Answer this first: Hgb &lt; 8 means a type and screen regardless of procedure.</div>':'';
  const am=document.getElementById('abmsg');am.innerHTML=ab==='yes'?'<div class="alert">Known antibodies: if a type and screen is done, consider a type and cross available on the day of surgery.</div>':ab==='unk'?'<div class="note" style="margin:8px 0 0">If a type and screen is being done, check the history for known red cell antibodies.</div>':'';
  tb.innerHTML=msg+out;
  az.innerHTML=`<button class="${sec<0?'on':''}" data-s="-1">All services</button>`+SEC.map((s,i)=>`<button class="${sec===i?'on':''}" data-s="${i}" aria-pressed="${sec===i}">${esc(s)}</button>`).join('');
