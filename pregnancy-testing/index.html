@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Pregnancy testing guide</title>
-<meta name="claude:search" content="An interactive clinical decision guide that walks perioperative staff through a preoperative pregnancy testing algorithm one question at a time. Each answer leads to the next step and ends with recommended actions, words to say to the patient, and a documentation note to copy. It looks like a chat-style triage assistant beside a running note, in white and deep blue with an amber highlight for high-risk procedures. Also known as a decision tree, protocol navigator or clinical decision support tool.">
+<meta name="claude:search" content="An interactive clinical decision guide that walks perioperative staff through a preoperative pregnancy testing algorithm one question at a time. Each answer leads to the next step and ends with recommended actions, words to say to the patient, and a documentation note to copy. It looks like a chat-style triage assistant beside a running note, in white and deep blue with an amber highlight for high-risk procedures. A beta disclaimer for quality improvement testing sits under the header. Also known as a decision tree, protocol navigator or clinical decision support tool.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
 <style>
@@ -29,6 +29,31 @@ header p{margin:6px 0 0;font-size:14px;opacity:.92;max-width:70ch}
 <h1>Pregnancy testing guide</h1>
 <p>Walks you through the preoperative pregnancy testing protocol v2.1 (DRAFT, aligned with the ASA Statement amended Oct 20, 2026). Answer each question; you get the action, what to say, and a note to copy. Supports, never replaces, clinical judgment.</p>
 </header>
+
+<style>
+.legal{max-width:1240px;margin:16px auto 0;padding:0 max(5vw,16px)}
+.legal div{border:2px solid var(--amb);background:var(--ambf);border-radius:12px;padding:12px 16px;font-size:14px;line-height:1.5}
+.legal b{color:var(--amb)}
+.legal details{margin-top:6px}
+.legal summary{cursor:pointer;font-weight:600;min-height:32px}
+.legal ul{margin:6px 0 0;padding-left:18px}
+</style>
+<section class="legal" aria-label="Disclaimer">
+<div role="note">
+<b>Beta version: for quality improvement and testing only.</b> This tool is a draft under review. It is not approved institutional policy, is not medical advice, and does not replace clinical judgment, UAB policy, or applicable law.
+<details>
+<summary>Full disclaimer and terms of use</summary>
+<ul>
+<li><b>Beta status.</b> This is a beta version designed for quality control, testing, and committee review of the draft Preoperative Pregnancy Testing Protocol v2.1. Content, logic, and procedure lists may change and have not been approved by the Clinical Practice Committee or the surgical services.</li>
+<li><b>Not medical advice.</b> The tool provides decision support only. Every patient care decision remains the responsibility of the treating clinicians, using their own judgment and the full clinical context.</li>
+<li><b>Policy and law govern.</b> Where this tool differs from approved UAB policy, a surgeon's or anesthesiologist's judgment, or federal or Alabama law, those govern. Questions about minors, consent, or disclosure should go to the appropriate institutional office.</li>
+<li><b>No patient information.</b> Do not enter patient names, identifiers, or other protected health information. The tool does not store or send any data; the documentation note is built only in your browser.</li>
+<li><b>No warranty.</b> Provided "as is," without warranty of accuracy, completeness, or fitness for any purpose. The authors and UAB accept no liability for its use or misuse.</li>
+<li><b>Intended use.</b> For quality improvement purposes and only for the organization with which it was shared directly by its owner. Not to be distributed without the owner's consent.</li>
+</ul>
+</details>
+</div>
+</section>
 
 <style>
 main{display:grid;grid-template-columns:minmax(0,1fr);gap:24px;padding:24px max(5vw,16px) 48px;max-width:1240px;margin:0 auto}
