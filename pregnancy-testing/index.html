@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pregnancy testing guide</title>
+<meta name="claude:search" content="An interactive clinical decision guide that walks perioperative staff through a preoperative pregnancy testing algorithm one question at a time. Each answer leads to the next step and ends with recommended actions, words to say to the patient, and a documentation note to copy. It looks like a chat-style triage assistant beside a running note, in white and deep blue with an amber highlight for high-risk procedures. Also known as a decision tree, protocol navigator or clinical decision support tool.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0c1420);--ink:light-dark(#0f1b2d,#e7edf6);--mute:light-dark(#4a5668,#a9b6c8);--pri:light-dark(#14408a,#8fb4ff);--on:light-dark(#ffffff,#0c1420);--field:light-dark(#edf2f9,#16233a);--line:light-dark(#cdd6e3,#2b3a52);--amb:light-dark(#a3480a,#f4a259);--ambf:light-dark(#fff3e6,#2a1c0e)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 "Public Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{margin:0;line-height:1.1}
+button{font:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:3px solid var(--pri);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{background:var(--pri);color:var(--on);padding:22px max(5vw,16px)}
+header h1{font-size:clamp(28px,4vw,40px);font-weight:800;letter-spacing:-.01em}
+header p{margin:6px 0 0;font-size:14px;opacity:.92;max-width:70ch}
+</style>
+<header>
+<h1>Pregnancy testing guide</h1>
+<p>Walks you through the preoperative pregnancy testing protocol v2.1 (DRAFT, aligned with the ASA Statement amended Oct 20, 2026). Answer each question; you get the action, what to say, and a note to copy. Supports, never replaces, clinical judgment.</p>
+</header>
+
+<style>
+main{display:grid;grid-template-columns:minmax(0,1fr);gap:24px;padding:24px max(5vw,16px) 48px;max-width:1240px;margin:0 auto}
+@media(min-width:960px){main{grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);align-items:start}aside{position:sticky;top:16px}}
+#log{display:flex;flex-direction:column;gap:14px}
+.past{display:flex;flex-direction:column;gap:6px}
+.past .q{color:var(--mute);font-size:14px}
+.past .a{align-self:flex-start;background:var(--field);border-radius:14px;padding:6px 12px;font-weight:600;font-size:15px}
+.card{border:1px solid var(--line);border-radius:16px;padding:20px;background:var(--bg)}
+.card.t1{border:2px solid var(--amb)}
+.card h2{font-size:22px;font-weight:700}
+.help{color:var(--mute);margin:8px 0 0;font-size:15px}
+.say{margin:14px 0 0;background:var(--field);border-radius:12px;padding:12px 14px;font-size:15px}
+.say b{display:block;font-size:13px;color:var(--mute);margin-bottom:4px}
+.say ul{margin:0;padding-left:18px}
+.opts{display:flex;flex-direction:column;gap:8px;margin-top:16px}
+.opt{min-height:48px;text-align:left;padding:10px 16px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+.opt:hover{border-color:var(--pri);background:var(--field)}
+.opt small{display:block;color:var(--mute);font-size:13px}
+.opt.t1{border-color:var(--amb)}
+.ctl{display:flex;gap:8px;flex-wrap:wrap}
+.ctl button{min-height:44px;padding:8px 16px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+.ctl button.main{background:var(--pri);color:var(--on);border-color:var(--pri);font-weight:600}
+#find{width:100%;font-size:16px;padding:12px 14px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);margin-top:14px}
+#hits{display:flex;flex-direction:column;gap:6px;margin-top:8px}
+.out{border-radius:16px;padding:20px;background:var(--field)}
+.out.warn{background:var(--ambf);border:2px solid var(--amb)}
+.out h2{font-size:24px;font-weight:800}
+.out ol{margin:10px 0 0;padding-left:20px}
+.out li{margin-bottom:4px}
+.flag{margin-top:12px;padding:10px 12px;border-radius:10px;border:1px dashed var(--amb);font-size:15px}
+</style>
+<main>
+<section aria-live="polite">
+<div id="log"></div>
+<div id="now"></div>
+<div class="ctl" style="margin-top:16px"><button id="back" type="button">Back</button><button id="reset" type="button">Start over</button></div>
+</section>
+
+<style>
+aside h2{font-size:18px;font-weight:700}
+aside pre{white-space:pre-wrap;font:14px/1.5 ui-monospace,Menlo,Consolas,monospace;background:var(--field);border-radius:12px;padding:14px;margin:10px 0;min-height:120px}
+aside .hint{font-size:13px;color:var(--mute);margin:8px 0 0}
+.tiers{margin-top:20px;display:flex;flex-direction:column;gap:6px;font-size:14px}
+.tiers div{padding:8px 12px;border-radius:10px;background:var(--field)}
+.tiers .t1{background:var(--ambf);border:1px solid var(--amb)}
+</style>
+<aside>
+<h2>Documentation note</h2>
+<pre id="note">Answer the questions to build the note.</pre>
+<div class="ctl"><button id="copy" class="main" type="button">Copy note</button></div>
+<p class="hint" id="copied">Fill in *** before signing.</p>
+<div class="tiers">
+<div class="t1"><b>Tier 1</b> · testing recommended: uterine, uterine blood flow, pelvic radiation, teratogens, or pregnancy changes the operation</div>
+<div><b>Tier 2</b> · offer testing: other laparoscopy, major abdominal, long or high-blood-loss, elective deferrable</div>
+<div><b>Tier 3</b> · on request: peripheral, low-stress, no radiation or teratogens</div>
+</div>
+</aside>
+</main>
+
+<script>
+{
+const EDU = ["Testing is your choice, except where your surgeon needs the result to plan the operation safely.","No anesthetic in current use has been shown to cause birth defects at standard doses; evidence about very early pregnancy is limited.","Tests can be wrong; a urine test may not turn positive until about 14 days after conception.","You decide who else, if anyone, may learn your result."];
+
+const PROCS = [
+ ["D&C / suction curettage",1],["Hysteroscopy",1],["Endometrial ablation",1],["Myomectomy",1],["Hysterectomy",1],["Endometrial biopsy or IUD under anesthesia",1],["LEEP or cone biopsy",1],
+ ["Cardiac surgery",1],["Aortic repair (open, EVAR, aortobifemoral)",1],["Iliac artery procedure",1],["Uterine artery embolization",1],["Ovarian artery procedure",1],
+ ["Pelvis, acetabulum or hip fixation with fluoroscopy",1],["Lumbar spine with fluoroscopy or O-arm",1],["Kyphoplasty / vertebroplasty",1],["ERCP",1],["Ureteroscopy or stent with fluoroscopy",1],["PCNL",1],["Abdominal or pelvic IR / embolization",1],["Cardiac cath or EP ablation",1],["Sentinel node with radioisotope",1],["HIPEC",1],["Transplant (mycophenolate)",1],
+ ["Tubal ligation / salpingectomy for sterilization",1],["Ovarian cystectomy / oophorectomy / detorsion",1],["Laparoscopy for pelvic pain or mass",1],["Bariatric surgery",1],
+ ["Laparoscopic cholecystectomy",2],["Laparoscopic appendectomy",2],["Laparoscopic hernia repair",2],["Colectomy",2],["Major open abdominal surgery",2],["Major spine without lumbar fluoroscopy",2],["Free flap / long reconstructive case",2],["Abdominoplasty / liposuction",2],["Elective joint replacement",2],["Cosmetic surgery",2],
+ ["Cataract or retina surgery",3],["Tonsillectomy / sinus surgery",3],["Dental extraction / OMFS",3],["Breast lumpectomy (no isotope)",3],["Port placement",3],["Hand surgery",3],["Foot and ankle surgery",3],["Skin or soft-tissue excision",3],["EGD or colonoscopy without fluoroscopy",3],["Bronchoscopy without fluoroscopy",3]
+];
+
+const N = {
+ emerg:{q:"Is this an emergency or urgent procedure?",s:"Urgency",o:[["Yes, emergency or urgent","out:emerg"],["No, elective or scheduled","cap"]]},
+ cap:{q:"Does the patient have the biologic capacity to become pregnant?",s:"Capacity",help:"Requires a uterus and functional ovarian tissue, or recent assisted reproduction such as embryo transfer.",o:[["Yes, or unsure","pop"],["No: prior hysterectomy","out:nocap"],["No: bilateral oophorectomy, no recent ART","out:nocap"],["No: natural menopause, 12 or more months without menses","out:nocap"],["No: premenarchal","out:nocap"]]},
+ pop:{q:"Does a special population apply?",s:"Population",help:"Changes how you interview, consent and disclose.",o:[["None","tier"],["Minor","tier","minor"],["Lacks decision-making capacity or is institutionalized","tier","cap"]]},
+ tier:{q:"Which tier is the procedure?",s:"Procedure tier",help:"Search a procedure, or pick the tier. Lists await surgical service approval.",find:true,o:[["Tier 1: testing recommended","t1","","Uterus or cavity, uterine blood flow, abdominal or pelvic radiation, teratogens, or pregnancy changes the operation"],["Tier 2: offer testing","t2","","Other laparoscopy, major abdominal, long or high-blood-loss, elective deferrable"],["Tier 3: test on request","t3","","Peripheral, low-stress, no radiation or teratogens"]]},
+ t1:{q:"Explain the surgical reason. Does the patient consent to testing?",s:"Tier 1 consent",t1:true,say:["Part of this operation (the uterus, its blood supply, x-rays, or a medicine) could harm a pregnancy, so your surgeon needs to know before we start.",...EDU.slice(1)],o:[["Yes, consents","setting"],["No, declines","out:t1refuse"]]},
+ t2:{q:"Offer testing after education. Does the patient want a test?",s:"Tier 2 offer",say:EDU,o:[["Yes, wants a test","setting"],["No, declines","out:refuse"]]},
+ t3:{q:"Testing is not routinely needed. Does the patient ask for one?",s:"Tier 3",say:["A pregnancy test isn't needed for this procedure, but we can do one if you'd like."],o:[["Yes, requests a test","setting"],["No","out:t3none"]]},
+ setting:{q:"Which applies to this patient?",s:"Setting",help:"Before testing, ask who else, if anyone, may receive the result.",o:[["Outpatient, day of surgery","sample"],["Inpatient with a negative hCG within 7 days and no intercourse since","out:priorok"],["Inpatient, no qualifying recent test","sample"]]},
+ sample:{q:"Can the patient give urine, with adequate renal function?",s:"Sample",o:[["Yes: point-of-care urine hCG","result"],["No: unable to void, anuric or ESRD, so serum hCG","result"]]},
+ result:{q:"What is the result?",s:"Result",o:[["Negative","out:neg"],["Positive","out:pos"],["Equivocal or faint line","serum"]]},
+ serum:{q:"Send quantitative serum hCG. What is the result?",s:"Serum hCG",o:[["Negative","out:neg"],["Positive","out:pos"]]}
+};
+
+const O = {
+ emerg:{h:"Do not delay care",a:["Obtain urine or serum hCG only if it will not delay care.","If a result returns positive, notify the surgeon and arrange OB input when feasible."],d:"Emergency/urgent procedure. Pregnancy test *** (obtained / not obtained to avoid delay in care)."},
+ nocap:{h:"No testing indicated",a:["Document the reason.","Test only if the patient requests it."],d:"Pregnancy testing not indicated: no biologic capacity to become pregnant."},
+ t3none:{h:"Proceed without testing",a:["No test needed for this procedure.","No further discussion required."],d:"Tier 3 procedure. Testing offered on request; patient did not request. Proceed."},
+ refuse:{h:"Document refusal and proceed",a:["Accept the patient's decision. Do not ask again or require surgeon review.","Proceed with planned care."],d:"Tier 2 procedure. Pregnancy testing offered with education (false positives/negatives, limited evidence on early pregnancy). Patient declined. Informed refusal documented. Proceed."},
+ t1refuse:{h:"Surgeon and patient discuss",w:true,a:["Notify the surgeon; the discussion is theirs, ideally before the day of surgery.","Document informed refusal.","Surgeon may proceed, modify the plan, or postpone. If declining the case, the surgeon refers in a timely manner."],d:"Tier 1 procedure (fetal-risk). Surgical reason for testing explained. Patient declined testing. Informed refusal documented. Surgeon *** notified for discussion; plan: ***."},
+ priorok:{h:"Prior result stands",a:["Confirm the negative result and date in the chart.","Anesthesiologist verifies before induction. Proceed."],d:"Inpatient. Negative hCG on *** (within 7 days); patient reports no intercourse since. Verified before induction."},
+ neg:{h:"Negative: proceed",a:["Anesthesiologist verifies and documents the result before induction.","Proceed with planned care."],d:"Pregnancy test negative (*** urine / serum, ***). Result verified by anesthesiologist before induction. Proceed."},
+ pos:{h:"Positive: pause elective care",w:true,a:["Disclose privately, per policy, and only to those the patient allowed.","Notify the surgeon.","Postpone elective care or modify the plan.","Offer OB referral and counseling."],d:"Pregnancy test positive (***). Result disclosed privately to patient by ***. Surgeon *** notified. Plan: ***. OB referral/counseling offered."}
+};
+
+const FLAG = {minor:"Minor: interview privately, seek assent, keep confidentiality as Alabama law and UAB policy allow, and follow policy on disclosure to parents or guardians.",cap:"Lacks capacity or institutionalized: involve the surrogate decision-maker; consult ethics or legal as needed."};
+
+const $ = i => document.getElementById(i);
+const esc = s => String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+let st = {path:[]};
+
+function cur(){return st.path.length?st.path[st.path.length-1].to:"emerg"}
+function flags(){return st.path.map(p=>p.f).filter(Boolean)}
+
+function pick(node,i){
+ const o=N[node].o[i];
+ st.path.push({n:node,i,to:o[1],f:o[2]||""});
+ draw();
+}
+function pickTier(t){const i={1:0,2:1,3:2}[t];pick("tier",i)}
+
+function note(){
+ if(!st.path.length)return "Answer the questions to build the note.";
+ const L=["Preop pregnancy testing (protocol v2.1):"];
+ st.path.forEach(p=>L.push("- "+N[p.n].s+": "+N[p.n].o[p.i][0]));
+ const c=cur();
+ if(c.startsWith("out:")){L.push("");L.push(O[c.slice(4)].d)}
+ const f=flags();
+ if(f.length){L.push("");f.forEach(k=>L.push(FLAG[k]))}
+ return L.join("\n");
+}
+
+function draw(){
+ $("log").innerHTML=st.path.map(p=>`<div class="past"><div class="q">${esc(N[p.n].q)}</div><div class="a">${esc(N[p.n].o[p.i][0])}</div></div>`).join("");
+ const c=cur(), fl=flags().map(k=>`<div class="flag">${esc(FLAG[k])}</div>`).join("");
+ if(c.startsWith("out:")){
+  const o=O[c.slice(4)];
+  $("now").innerHTML=`<div class="out${o.w?" warn":""}" style="margin-top:14px"><h2>${esc(o.h)}</h2><ol>${o.a.map(x=>`<li>${esc(x)}</li>`).join("")}</ol>${fl}</div>`;
+ } else {
+  const n=N[c];
+  $("now").innerHTML=`<div class="card${n.t1?" t1":""}" style="margin-top:14px"><h2>${esc(n.q)}</h2>${n.help?`<p class="help">${esc(n.help)}</p>`:""}${n.say?`<div class="say"><b>What to say</b><ul>${n.say.map(x=>`<li>${esc(x)}</li>`).join("")}</ul></div>`:""}${n.find?`<label for="find" class="help" style="display:block">Find a procedure</label><input id="find" type="search" placeholder="e.g. hysteroscopy, ERCP, cataract" autocomplete="off"><div id="hits"></div>`:""}<div class="opts">${n.o.map((o,i)=>`<button type="button" class="opt${o[1]==="t1"?" t1":""}" data-i="${i}">${esc(o[0])}${o[3]?`<small>${esc(o[3])}</small>`:""}</button>`).join("")}</div>${st.path.length?"":fl}</div>`;
+  $("now").querySelectorAll(".opt").forEach(b=>b.addEventListener("click",()=>pick(c,+b.dataset.i)));
+  if(n.find){const f=$("find");f.addEventListener("input",()=>hits(f.value));}
+ }
+ $("note").textContent=note();
+ $("back").disabled=!st.path.length;
+ try{window.claude?.hot?.snapshot(()=>st)}catch(e){}
+}
+
+function hits(v){
+ const q=v.trim().toLowerCase(), box=$("hits");
+ if(!q){box.innerHTML="";return}
+ const m=PROCS.filter(p=>p[0].toLowerCase().includes(q)).slice(0,8);
+ box.innerHTML=m.length?m.map(p=>`<button type="button" class="opt${p[1]===1?" t1":""}" data-t="${p[1]}">${esc(p[0])}<small>Tier ${p[1]}</small></button>`).join(""):`<p class="help">Not listed. Pick the tier below that fits best.</p>`;
+ box.querySelectorAll("button").forEach(b=>b.addEventListener("click",()=>pickTier(+b.dataset.t)));
+}
+
+$("back").addEventListener("click",()=>{st.path.pop();draw()});
+$("reset").addEventListener("click",()=>{st.path=[];draw()});
+$("copy").addEventListener("click",async()=>{
+ try{await navigator.clipboard.writeText($("note").textContent);$("copied").textContent="Copied. Fill in *** before signing."}
+ catch(e){$("copied").textContent="Copy was blocked; select the note and copy it by hand."}
+});
+
+function start(d){if(d&&Array.isArray(d.path))st={path:d.path.filter(p=>N[p.n]&&N[p.n].o[p.i])};draw()}
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>
