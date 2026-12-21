@@ -65,7 +65,7 @@ g("Demographics / body");
 f("age","Age (years)","num");f("sex","Sex","sel",{opts:[["","—"],["M","Male"],["F","Female"]]});
 f("height","Height (cm)","num",{opt:1});f("weight","Weight (kg)","num",{opt:1});f("bmi","BMI (kg/m²)","num",{hint:"Auto-fills from height and weight, or enter directly"});f("neck","Neck circumference (cm)","num",{hint:"Over 40 cm (about 16 in) counts as positive"});
 g("Surgery");
-f("proc","Procedure category","sel",{opts:PROCS.map(p=>[p[0],p[1]])});f("vpcat","Surgery type if cirrhosis","sel",{opts:VPC,opt:1,hint:"Abdominal: cholecystectomy, colectomy, appendectomy, laparotomy, pancreatectomy. Abdominal wall: inguinal/umbilical/ventral hernia. Vascular: aortic repair, bypass, endarterectomy. Major ortho: TKA, THA, amputation, femoral neck fracture. Chest/cardiac: lobectomy, CABG, valve. Not listed (e.g., ENT, urology, gyn, spine, breast, skin): pick Other."});f("emergent","Emergent / urgent surgery","sel",{opts:YN});
+f("proc","Procedure category","sel",{opts:PROCS.map(p=>[p[0],p[1]])});f("emergent","Emergent / urgent surgery","sel",{opts:YN});
 g("Status / ASA");
 f("asa","ASA class (clinician-assigned)","sel",{opts:[["","—"],["1","1"],["2","2"],["3","3"],["4","4"],["5","5"]]});
 f("adl","Functional status (ADLs)","sel",{opts:[["","—"],["0","Independent"],["0.65","Partially dependent"],["1.03","Totally dependent"]],hint:"PACT: dependent on walker or wheelchair = partially dependent"});
@@ -81,7 +81,8 @@ f("bm30","Biomarkers drawn within the last 30 days","sel",{opts:YN,opt:1});f("ne
 g("Labs");
 f("cr","Creatinine (mg/dL)","num");f("bili","Total bilirubin (mg/dL)","num");f("inr","INR","num");f("na","Sodium (mmol/L)","num");f("alb","Albumin (g/dL)","num");f("hco3","Serum bicarbonate (mmol/L)","num");f("hgb","Hemoglobin (g/dL)","num");f("plt","Platelets (×10⁹/L)","num");f("hba1c","HbA1c (%)","num",{opt:1});f("dialysis","Dialysis ≥2 times in past 7 days","sel",{opts:YN,opt:1,hint:"Blank is treated as No"});
 g("Liver");
-f("cirrhosis","Cirrhosis","sel",{opts:YN,opt:1});f("masld","MASLD / NAFLD","sel",{opts:YN,hint:"MASLD = metabolic dysfunction-associated steatotic liver disease, the current name for NAFLD (non-alcoholic fatty liver disease): fat in more than 5% of liver cells plus at least one cardiometabolic risk factor (obesity, diabetes, hypertension, dyslipidemia), without heavy alcohol use or another cause. Mark Yes if either diagnosis is documented."});
+f("cirrhosis","Cirrhosis","sel",{opts:YN,opt:1});f("masld","MASLD / NAFLD","sel",{opts:YN,cirr:1,hint:"MASLD = metabolic dysfunction-associated steatotic liver disease, the current name for NAFLD (non-alcoholic fatty liver disease): fat in more than 5% of liver cells plus at least one cardiometabolic risk factor (obesity, diabetes, hypertension, dyslipidemia), without heavy alcohol use or another cause. Mark Yes if either diagnosis is documented."});
+f("vpcat","Surgery type","sel",{opts:VPC,opt:1,cirr:1,hint:"Abdominal: cholecystectomy, colectomy, appendectomy, laparotomy, pancreatectomy. Abdominal wall: inguinal/umbilical/ventral hernia. Vascular: aortic repair, bypass, endarterectomy. Major ortho: TKA, THA, amputation, femoral neck fracture. Chest/cardiac: lobectomy, CABG, valve. Not listed (e.g., ENT, urology, gyn, spine, breast, skin): pick Other."});
 g("Sleep apnea screen");
 f("snore","Snoring loudly","sel",{opts:YN});f("tired","Tired, fatigued or sleepy in daytime","sel",{opts:YN});f("apnea","Observed apnea","sel",{opts:YN});f("htn","Hypertension (treated or diagnosed)","sel",{opts:YN});
 g("Postoperative nausea and vomiting");
@@ -178,7 +179,7 @@ function vpCalc(i){ // port of the authors' calculator (vocalpennscore.com) logi
  const k=.2988972*c-2.287235+.5076108*m+.6117639*h-.1508734*E-.4641384*b-.3442967*f-.1648213*g-.0054196*N+.0021578*A-.4460345*y-.4612017*v+1.361681*u-1.746094*M-.1820302*p+.2481661*d+.0069088*s;
  return{d30:w,d90:T,d180:x,decomp:Math.exp(k)/(1+Math.exp(k))}}
 function vocal(){
- const ids=["age","alb","bili","plt","bmi","masld","asa","emergent","vpcat"];const o={title:"VOCAL-Penn (cirrhosis surgical risk)",cite:"Mahmud 2021, Hepatology. For patients with cirrhosis only. Cross-check: vocalpennscore.com",need:ids,notes:[],flags:[]};
+ const ids=["age","alb","bili","plt","bmi","masld","asa","emergent","vpcat"];const o={title:"VOCAL-Penn (cirrhosis surgical risk)",cite:"Mahmud 2021, Hepatology. For patients with cirrhosis only. Cross-check: vocalpennscore.com",need:ids,notes:[],flags:[],hidden:yn("cirrhosis")!==1};
  o.missing=ids.filter(i=>V[i]===undefined||V[i]==="");
  if(o.missing.length){o.status="none"}
  else{
@@ -355,7 +356,7 @@ function buildInputs(){
   if(x.type==="num")c=`<input type="number" step="any" id="${x.id}" oninput="upd('${x.id}',this.value)">`;
   else if(x.type==="sel")c=`<select id="${x.id}" onchange="upd('${x.id}',this.value)">${x.opts.map(o=>`<option value="${o[0]}">${o[1]}</option>`).join("")}</select>`;
   else c=`<input type="checkbox" id="${x.id}" onchange="upd('${x.id}',this.checked)">`;
-  h+=`<tr id="r_${x.id}"${x.geri?' class="geri"':""}><td class="l"><span id="lb_${x.id}">${x.label}</span>${x.hint?`<small>${x.hint}</small>`:""}<span class="tags" id="t_${x.id}"></span></td><td>${c}</td></tr>`});
+  h+=`<tr id="r_${x.id}"${x.geri?' class="geri"':x.cirr?' class="cirr"':""}><td class="l"><span id="lb_${x.id}">${x.label}</span>${x.hint?`<small>${x.hint}</small>`:""}<span class="tags" id="t_${x.id}"></span></td><td>${c}</td></tr>`});
  t.innerHTML=h}
 const U={L:'cm',W:'kg'};
 function toCanon(id,val){if(val===""||isNaN(parseFloat(val)))return val;const x=parseFloat(val);if((id==="height"||id==="neck")&&U.L==="in")return String(x*2.54);if(id==="weight"&&U.W==="lb")return String(x*0.45359237);return val}
@@ -375,7 +376,7 @@ function render(){
   if(n==="DASI"&&nd.length)nd=o.missing;
   o.nd=nd;if(nd.length&&!(o.status==="done"&&n!=="STOP-Bang"&&n!=="DASI"))addNeed(n,nd);else if(nd.length&&o.status!=="done")addNeed(n,nd);
   return o});
- const outAll=out;out.splice(0,out.length,...out.filter(o=>!o.hidden));LAST=out;document.querySelectorAll(".geri").forEach(r=>r.style.display=elder()?"":"none");
+ const outAll=out;out.splice(0,out.length,...out.filter(o=>!o.hidden));LAST=out;document.querySelectorAll(".geri").forEach(r=>r.style.display=elder()?"":"none");document.querySelectorAll(".cirr").forEach(r=>r.style.display=yn("cirrhosis")===1?"":"none");
  // markings
  F.forEach(x=>{if(!x.id)return;const r=document.getElementById("r_"+x.id),t=document.getElementById("t_"+x.id);const s=need[x.id];const empty=V[x.id]===undefined||V[x.id]===""||V[x.id]===false;
   const hl=s&&empty&&x.type!=="chk";r.classList.toggle("need",!!hl);t.innerHTML=""});
