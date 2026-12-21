@@ -66,6 +66,12 @@ f("adl","Functional status (ADLs)","sel",{opts:[["","—"],["0","Independent"],[
 f("cfs","Clinical Frailty Scale","sel",{opts:CFSL.map((t,i)=>[i?String(i):"",i?t:"—"])});
 g("Cardiac");
 f("heartdz","History of heart disease (CAD, HF, valvular, arrhythmia)","sel",{opts:YN});f("sx","Dyspnea, angina or syncope symptoms","sel",{opts:YN});f("lvef","Most recent LVEF (%)","num",{hint:"PACT: <30% = ASA 4"});
+g("Cardiac pathway (ACC/AHA 2024)");
+f("cvother","Other CV risk factor: diabetes, high cholesterol, family history of premature CAD","sel",{opts:YN,opt:1});
+f("acute","Acute cardiac condition now: ACS, unstable arrhythmia, decompensated HF","sel",{opts:YN});
+f("valve","Severe valvular heart disease","sel",{opts:YN});f("phtn","Severe pulmonary hypertension","sel",{opts:YN});f("conghd","Elevated-risk congenital heart disease","sel",{opts:YN});f("cva","Recent stroke","sel",{opts:YN});f("stent","Prior coronary stent or CABG","sel",{opts:YN});f("cied","CIED present (pacemaker/ICD)","sel",{opts:YN});
+f("furthr","Would further cardiac testing change surgical or perioperative management?","sel",{opts:YN,opt:1});
+f("bnp","BNP (pg/mL = ng/L)","num",{opt:1});f("ntbnp","NT-proBNP (ng/L)","num",{opt:1,hint:"Use BNP or NT-proBNP"});f("trop","hs-troponin (ng/L)","num",{opt:1,hint:"PACT: ≥20 ng/L attention; AHA: >99th percentile URL"});
 g("Labs");
 f("cr","Creatinine (mg/dL)","num");f("bili","Total bilirubin (mg/dL)","num");f("inr","INR","num");f("na","Sodium (mmol/L)","num");f("alb","Albumin (g/dL)","num");f("hco3","Serum bicarbonate (mmol/L)","num");f("hgb","Hemoglobin (g/dL)","num");f("plt","Platelets (×10⁹/L)","num");f("hba1c","HbA1c (%)","num",{opt:1});f("dialysis","Dialysis ≥2 times in past 7 days","sel",{opts:YN,opt:1,hint:"MELD 3.0; blank is treated as No"});
 g("Liver");
@@ -228,7 +234,57 @@ function asaS(){
  const un=A4.filter((t,i)=>!V["a"+i]).length;o.notes.push(un+" of "+A4.length+" checklist criteria are unchecked (unchecked is treated as not present). Review them before relying on this.");
  o.flags.push("This is not an ASA assignment. ASA is independent of functional capacity and anesthesia type.");
  return o}
-const SCORES=[["ASA",asaS],["MICA",mica],["AUB-HAS2",aub],["DASI",dasi],["MELD 3.0",meld],["VOCAL-Penn",vocal],["CFS",cfs],["STOP-Bang",stop],["PONV",ponv]];
+
+function acc(){
+ const o={title:"ACC/AHA 2024 pathway: suggested course",cite:"2024 AHA/ACC perioperative guideline, Figure 1 (stepwise approach). Suggestions only; thresholds adapted to PACT where noted.",need:[],notes:[],flags:[],missing:[]};
+ const step=(t)=>o.notes.push(t);const fin=(v,cls)=>{o.value=v;o.unit="";o.chip=cls;o.status=o.missing.length?"partial":"done"};
+ const mk=(ids)=>ids.filter(i=>V[i]===undefined||V[i]==="");
+ // Step 1: CV risk factors / disease / symptoms
+ const age=num("age"),bmi=num("bmi");
+ const rf=yn("heartdz")===1||yn("sx")===1||yn("htn")===1||(bmi!==null&&bmi>=30)||yn("nonsmoker")===0||(V.sex==="F"&&age>65)||(V.sex==="M"&&age>55)||yn("cvother")===1;
+ if(!rf){const m=mk(["heartdz","sx","htn","nonsmoker","bmi","age","sex","cvother"]);if(m.length){o.missing=m;fin("Need risk-factor data",["na","Step 1 incomplete"]);step("<b>Step 1.</b> Cardiovascular risk factors, disease or symptoms: not yet determinable.");return o}
+  step("<b>Step 1.</b> No CV risk factors, disease or symptoms identified.");fin("Proceed to surgery",["ok","No CV risk factors"]);return o}
+ step("<b>Step 1.</b> CV risk factors, disease or symptoms present: continue assessment.");
+ // Step 2 emergency
+ if(yn("emergent")===null){o.missing=["emergent"];fin("Need urgency",["na","Step 2 incomplete"]);return o}
+ if(yn("emergent")){step("<b>Step 2.</b> Emergency surgery: proceed to surgery.");fin("Proceed to surgery",["ok","Emergency"]);return o}
+ step("<b>Step 2.</b> Not an emergency.");
+ // Step 3 acute
+ if(yn("acute")===null){o.missing=["acute"];fin("Need acute-condition screen",["na","Step 3 incomplete"]);return o}
+ if(yn("acute")){step("<b>Step 3.</b> Acute cardiac condition (ACS, unstable arrhythmia, decompensated HF): manage the acute condition; multidisciplinary team discussion on deferring surgery, noninvasive treatment or palliation.");fin("Defer: treat acute cardiac condition",["warn","Acute cardiac condition"]);return o}
+ step("<b>Step 3.</b> No acute cardiac condition.");
+ // Step 4 risk modifiers
+ const fr=V.cfs?(+V.cfs>=5):null;
+ const mods=[["valve","severe valvular disease"],["phtn","severe pulmonary hypertension"],["conghd","elevated-risk congenital heart disease"],["cva","recent stroke"],["stent","prior coronary stent/CABG"],["cied","CIED present"]].filter(m=>yn(m[0])===1).map(m=>m[1]);if(fr)mods.push("frailty (CFS ≥5)");
+ let modPresent=mods.length>0;
+ if(!modPresent){const m=mk(["valve","phtn","conghd","cva","stent","cied","cfs"]);if(m.length){o.missing=m;fin("Need risk-modifier data",["na","Step 4 incomplete"]);step("<b>Step 4.</b> Risk modifiers not fully answered.");return o}}
+ let calcElev=null;
+ if(modPresent){
+  step("<b>Step 4.</b> Risk modifier present ("+mods.join(", ")+"): consider team-based consultation on timing and perioperative diagnostic testing and management. 12-lead ECG reasonable with established CVD or symptoms (COR 2a). Echocardiography for suspected moderate/severe valve stenosis or regurgitation, new dyspnea, or suspected new/worsening ventricular dysfunction (COR 1/2a). Consider GDMT initiation for long-term risk reduction.");
+ }else{
+  const m=mica(),a=aub();const mHi=m.status==="done"&&parseFloat(m.value)>=1,aHi=a.status==="done"&&a.chip[0]==="warn";
+  if(mHi||aHi){calcElev=true;step("<b>Step 4.</b> No risk modifiers; calculated risk elevated ("+(mHi?"MICA "+m.value+"%":"")+(mHi&&aHi?", ":"")+(aHi?"AUB-HAS2 "+a.value:"")+"). Consider 12-lead ECG in asymptomatic patients without established CVD (COR 2b). Consider GDMT initiation.")}
+  else if(m.status==="done"){calcElev=false;step("<b>Step 4.</b> No risk modifiers; calculated risk low (MICA "+m.value+"%).");fin("Proceed to surgery",["ok","Low calculated risk"]);return o}
+  else{o.missing=m.missing;fin("Need MACE risk",["na","Step 4 incomplete"]);step("<b>Step 4.</b> Calculated risk (MICA) not yet available.");return o}
+ }
+ // Step 5 functional capacity
+ const d=dasi();
+ if(d.status==="done"&&parseFloat(d.value)>=34){step("<b>Step 5.</b> Functional capacity adequate (DASI "+d.value+" ≥34): proceed to surgery.");fin("Proceed to surgery",["ok","Adequate functional capacity"]);return o}
+ step("<b>Step 5.</b> "+(d.status==="done"?"Poor functional capacity (DASI "+d.value+" <34, under 4 METs per guideline).":"Functional capacity unknown or incomplete (treated as poor until DASI shows ≥34)."));
+ // Step 6 further testing impact
+ if(yn("furthr")===null){o.missing=o.missing.concat(["furthr"]);fin("Need: would testing change management?",["na","Step 6 incomplete"]);return o}
+ if(!yn("furthr")){step("<b>Step 6.</b> Further testing would not change management: proceed to surgery, or consider alternative strategies (deferral, noninvasive treatment, palliation).");fin("Proceed (or consider alternatives)",["mid","Testing would not change care"]);return o}
+ step("<b>Step 6.</b> Further testing would change management: biomarker assessment.");
+ // Step 7 biomarkers
+ const b=num("bnp"),nt=num("ntbnp"),tr=num("trop");
+ if(b===null&&nt===null){o.missing=o.missing.concat(["bnp"]);step("<b>Step 7.</b> Obtain BNP or NT-proBNP (COR 2a); consider troponin (COR 2b). PACT: BNP and hs-troponin for elevated MACE with reduced functional capacity.");fin("Obtain BNP/NT-proBNP ± troponin",["mid","Biomarkers needed"]);return o}
+ const abn=(b!==null&&b>92)||(nt!==null&&nt>=300)||(tr!==null&&tr>=20);
+ step("<b>Step 7.</b> Biomarkers: "+[b!==null?"BNP "+b:"",nt!==null?"NT-proBNP "+nt:"",tr!==null?"hs-troponin "+tr:"troponin not entered"].filter(x=>x).join(", ")+". "+(abn?"Abnormal (BNP >92, NT-proBNP ≥300, or hs-troponin ≥20 per PACT).":"Normal."));
+ if(!abn){fin("Proceed to surgery",["ok","Normal biomarkers"]);return o}
+ step("<b>Step 8.</b> Abnormal biomarker: multidisciplinary team discussion of risks and benefits of additional cardiac evaluation. If pursued: consider echocardiography, noninvasive stress testing (COR 2b), or CCTA (COR 2b). Low-risk findings → proceed. Elevated-risk findings (e.g., left main or multivessel CAD) → consider alternative strategies (deferral, noninvasive or invasive treatment, palliation) or proceed with postoperative troponin surveillance (COR 2b). If additional evaluation is deferred → alternative strategies.");
+ step("PACT: collaborate with the attending for MICA ≥1% with DASI <34; recent echo (within 12 months) for HF, valve disease or pulmonary hypertension.");
+ fin("Team discussion on cardiac evaluation",["warn","Abnormal biomarker"]);return o}
+const SCORES=[["ASA",asaS],["ACC/AHA",acc],["MICA",mica],["AUB-HAS2",aub],["DASI",dasi],["MELD 3.0",meld],["VOCAL-Penn",vocal],["CFS",cfs],["STOP-Bang",stop],["PONV",ponv]];
 // ---------- render
 function buildInputs(){
  const t=document.getElementById("inp");let h="";
