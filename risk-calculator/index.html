@@ -69,13 +69,13 @@ f("heartdz","History of heart disease (CAD, HF, valvular, arrhythmia)","sel",{op
 g("Cardiac pathway (ACC/AHA 2024)");
 f("cvother","Other CV risk factor: diabetes, high cholesterol, family history of premature CAD","sel",{opts:YN,opt:1});
 f("acute","Acute cardiac condition now: ACS, unstable arrhythmia, decompensated HF","sel",{opts:YN});
-f("valve","Severe valvular heart disease","sel",{opts:[["","—"],["0","None"],["s","Severe aortic or mitral stenosis"],["r","Severe regurgitation, no RV failure"],["rf","Severe regurgitation with RV failure"]],hint:"Also feeds ASA 4 (stenosis, or regurgitation with RV failure)"});f("phtn","Severe pulmonary hypertension (RVSP >60 mmHg)","sel",{opts:YN,hint:"Also feeds ASA 4"});f("conghd","Elevated-risk congenital heart disease","sel",{opts:YN});f("cva","Stroke or TIA within last 3 months","sel",{opts:YN,hint:"Also feeds ASA 4"});f("stent","Coronary stent or CABG","sel",{opts:[["","—"],["0","None"],["1","Stent/CABG more than 90 days ago"],["2","Cardiac stent within last 90 days"]],hint:"Stent within 90 days also feeds ASA 4"});f("cied","CIED present (pacemaker/ICD)","sel",{opts:YN});
-f("furthr","Would further cardiac testing change surgical or perioperative management?","sel",{opts:YN,opt:1});
+f("valve","Severe valvular heart disease","sel",{opts:[["","—"],["0","None"],["s","Severe aortic or mitral stenosis"],["r","Severe regurgitation, no RV failure"],["rf","Severe regurgitation with RV failure"]],hint:"Also feeds ASA 4 (stenosis, or regurgitation with RV failure)"});f("phtn","Severe pulmonary hypertension (RVSP >60 mmHg)","sel",{opts:YN,hint:"Also feeds ASA 4"});f("conghd","Uncorrected congenital heart disease, or any congenital defect with a significant shunt","sel",{opts:YN});f("cva","Stroke or TIA within last 3 months","sel",{opts:YN,hint:"Also feeds ASA 4"});f("stent","Coronary stent or CABG","sel",{opts:[["","—"],["0","None"],["1","Stent/CABG more than 90 days ago"],["2","Cardiac stent within last 90 days"]],hint:"Stent within 90 days also feeds ASA 4"});f("cied","CIED present (pacemaker/ICD)","sel",{opts:YN});
+f("timesens","Is the procedure time-sensitive or urgent?","sel",{opts:YN,hint:"Yes: biomarkers and further testing may not be done. No: time allows biomarkers and cardiac evaluation"});
 f("bnp","BNP (pg/mL = ng/L)","num",{opt:1});f("ntbnp","NT-proBNP (ng/L)","num",{opt:1,hint:"Use BNP or NT-proBNP"});f("trop","hs-troponin (ng/L)","num",{opt:1,hint:"PACT: ≥20 ng/L attention; AHA: >99th percentile URL"});
 g("Labs");
 f("cr","Creatinine (mg/dL)","num");f("bili","Total bilirubin (mg/dL)","num");f("inr","INR","num");f("na","Sodium (mmol/L)","num");f("alb","Albumin (g/dL)","num");f("hco3","Serum bicarbonate (mmol/L)","num");f("hgb","Hemoglobin (g/dL)","num");f("plt","Platelets (×10⁹/L)","num");f("hba1c","HbA1c (%)","num",{opt:1});f("dialysis","Dialysis ≥2 times in past 7 days","sel",{opts:YN,opt:1,hint:"MELD 3.0; blank is treated as No"});
 g("Liver");
-f("cirrhosis","Cirrhosis","sel",{opts:YN,opt:1,hint:"PACT ASA 4 liver rule applies to cirrhosis"});f("masld","MASLD / NAFLD (VOCAL-Penn)","sel",{opts:YN});
+f("cirrhosis","Cirrhosis","sel",{opts:YN,opt:1,hint:"PACT ASA 4 liver rule applies to cirrhosis"});f("masld","MASLD / NAFLD (VOCAL-Penn)","sel",{opts:YN,hint:"MASLD = metabolic dysfunction-associated steatotic liver disease, the current name for NAFLD (non-alcoholic fatty liver disease): fat in more than 5% of liver cells plus at least one cardiometabolic risk factor (obesity, diabetes, hypertension, dyslipidemia), without heavy alcohol use or another cause. Mark Yes if either diagnosis is documented."});
 g("STOP-Bang (BMI, age, neck, sex come from above)");
 f("snore","Snoring loudly","sel",{opts:YN});f("tired","Tired, fatigued or sleepy in daytime","sel",{opts:YN});f("apnea","Observed apnea","sel",{opts:YN});f("htn","Hypertension (treated or diagnosed)","sel",{opts:YN});
 g("PONV (Apfel)");
@@ -275,9 +275,9 @@ function acc(){
  if(d.status==="done"&&parseFloat(d.value)>=34){step("<b>Step 5.</b> Functional capacity adequate (DASI "+d.value+" ≥34): proceed to surgery.");fin("Proceed to surgery",["ok","Adequate functional capacity"]);return o}
  step("<b>Step 5.</b> "+(d.status==="done"?"Poor functional capacity (DASI "+d.value+" <34, under 4 METs per guideline).":"Functional capacity unknown or incomplete (treated as poor until DASI shows ≥34)."));
  // Step 6 further testing impact
- if(yn("furthr")===null){o.missing=o.missing.concat(["furthr"]);fin("Need: would testing change management?",["na","Step 6 incomplete"]);return o}
- if(!yn("furthr")){step("<b>Step 6.</b> Further testing would not change management: proceed to surgery, or consider alternative strategies (deferral, noninvasive treatment, palliation).");fin("Proceed (or consider alternatives)",["mid","Testing would not change care"]);return o}
- step("<b>Step 6.</b> Further testing would change management: biomarker assessment.");
+ if(yn("timesens")===null){o.missing=o.missing.concat(["timesens"]);fin("Need: how time-sensitive is the procedure?",["na","Step 6 incomplete"]);return o}
+ if(yn("timesens")){step("<b>Step 6.</b> Procedure is time-sensitive or urgent, so further testing would not change management: proceed to surgery, or consider alternative strategies (deferral, noninvasive treatment, palliation).");fin("Proceed (or consider alternatives)",["mid","Time-sensitive: no further testing"]);return o}
+ step("<b>Step 6.</b> Procedure is not time-sensitive, so further testing could change management: biomarker assessment.");
  // Step 7 biomarkers
  const b=num("bnp"),nt=num("ntbnp"),tr=num("trop");
  if(b===null&&nt===null){o.missing=o.missing.concat(["bnp"]);step("<b>Step 7.</b> Obtain BNP or NT-proBNP (COR 2a); consider troponin (COR 2b). PACT: BNP and hs-troponin for elevated MACE with reduced functional capacity.");fin("Obtain BNP/NT-proBNP ± troponin",["mid","Biomarkers needed"]);return o}
