@@ -80,9 +80,9 @@ g("STOP-Bang (BMI, age, neck, sex come from above)");
 f("snore","Snoring loudly","sel",{opts:YN});f("tired","Tired, fatigued or sleepy in daytime","sel",{opts:YN});f("apnea","Observed apnea","sel",{opts:YN});f("htn","Hypertension (treated or diagnosed)","sel",{opts:YN});
 g("PONV (Apfel)");
 f("nonsmoker","Non-smoker","sel",{opts:YN});f("ponvhx","History of PONV or motion sickness","sel",{opts:YN});f("opioid","Postoperative opioids expected","sel",{opts:YN});
-g("DASI items, hardest first (first Yes auto-scores everything below it) – or enter a total below");
+g("DASI items, hardest first (first Yes auto-scores everything below it)");
 DASI.forEach((d,i)=>f("d"+i,d[0],"sel",{opts:YN,dasi:1}));
-f("dasiov","DASI total override (eyeball, max 58.2)","num",{opt:1,hint:"PACT: be very sensitive to real activity; overrides items"});
+
 g("PACT ASA 4 criteria present (check any)");
 A4.forEach((t,i)=>f("a"+i,t,"chk"));
 const A4OSA=A4.findIndex(t=>t.startsWith("OSA"));
@@ -120,7 +120,7 @@ function aub(){
  return o}
 function dasi(){
  const ids=DASI.map((_,i)=>"d"+i);const o={title:"DASI (Duke Activity Status Index)",cite:"Hlatky 1989. PACT: <34 = reduced functional capacity; ≥34 = normal. (Interpreted \"DAIS estimator\" as DASI.)",need:ids,notes:[],flags:[]};
- const ov=num("dasiov");let pts=0,answered=0;const kf=DASI.findIndex((_,i)=>yn("d"+i)===1);const top=kf>=0;DASI.forEach((d,i)=>{const v=(top&&i>kf)?1:yn("d"+i);if(v!==null){answered++;if(v)pts+=d[1]}});
+ const ov=null;let pts=0,answered=0;const kf=DASI.findIndex((_,i)=>yn("d"+i)===1);const top=kf>=0;DASI.forEach((d,i)=>{const v=(top&&i>kf)?1:yn("d"+i);if(v!==null){answered++;if(v)pts+=d[1]}});
  o.missing=ov!==null?[]:ids.filter((i,n)=>(!top||n<kf)&&(V[i]===undefined||V[i]===""));
  if(top&&ov===null&&kf<DASI.length-1)o.notes.push("Highest activity answered Yes: \""+DASI[kf][0].split(" (")[0]+"\". All lower-demand items below it are auto-scored Yes.");
  const val=ov!==null?ov:pts;
