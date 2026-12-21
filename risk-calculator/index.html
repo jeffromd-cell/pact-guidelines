@@ -53,8 +53,9 @@ const CFSL=["","1 Very fit","2 Fit","3 Managing well","4 Living with very mild f
 const DASI=[["Strenuous sports (swimming, singles tennis, football, basketball, skiing)",7.5],["Run a short distance",8],["Heavy housework (scrub floors, lift/move heavy furniture)",8],["Moderate recreation (golf, bowling, dancing, doubles tennis)",6],["Yard work (rake leaves, weed, push a power mower)",4.5],["Climb a flight of stairs or walk up a hill",5.5],["Moderate housework (vacuum, sweep, carry groceries)",3.5],["Sexual relations",5.25],["Light housework (dust, wash dishes)",2.7],["Walk a block or two on level ground",2.75],["Walk indoors, such as around your house",1.75],["Take care of yourself (eat, dress, bathe, toilet)",2.75]];
 const A4=["Any ventricular assist device","Recurrent ventricular arrhythmias or AICD shocks in last 60 days","HOCM with syncope","MI or PE in last 90 days","Bilateral carotid stenosis, uncorrected","Metastatic brain cancer","ALS with respiratory compromise","Acute respiratory failure or ECMO in last 90 days","Dependent on supplemental oxygen","Daytime BiPAP dependence (chronic respiratory failure)","Acute liver failure","ESRD with dialysis not working","Pheochromocytoma with end-organ damage or untreated HTN","Recurrent DKA","Metastatic cancer with malnutrition, severe anemia, neutropenia or organ failure","Sepsis","OSA or severe heart/pulmonary disease present (for BMI >60 rule)","Paralysis disorder with pressure ulcers","Massive trauma, multiple organ systems"];
 // input definitions
-const F=[];function g(n){F.push({grp:n})}
+const F=[];function g(n,geri){F.push({grp:n,geri:geri})}
 function f(id,label,type,o){F.push(Object.assign({id,label,type},o||{}))}
+let GERI=false;
 g("Demographics / body");
 f("age","Age (years)","num");f("sex","Sex","sel",{opts:[["","—"],["M","Male"],["F","Female"]]});
 f("height","Height (cm)","num",{opt:1});f("weight","Weight (kg)","num",{opt:1});f("bmi","BMI (kg/m²)","num",{hint:"Auto-fills from height and weight, or enter directly"});f("neck","Neck circumference (cm)","num",{hint:"STOP-Bang: >40 cm (about 16 in) = 1 point"});
@@ -80,6 +81,11 @@ g("STOP-Bang (BMI, age, neck, sex come from above)");
 f("snore","Snoring loudly","sel",{opts:YN});f("tired","Tired, fatigued or sleepy in daytime","sel",{opts:YN});f("apnea","Observed apnea","sel",{opts:YN});f("htn","Hypertension (treated or diagnosed)","sel",{opts:YN});
 g("PONV (Apfel)");
 f("nonsmoker","Non-smoker","sel",{opts:YN});f("ponvhx","History of PONV or motion sickness","sel",{opts:YN});f("opioid","Postoperative opioids expected","sel",{opts:YN});
+g("Elder care screens (shown only if age >65)",1);GERI=true;
+f("sis","SIS: number of items missed (0–6)","num",{geri:1,hint:"Six-Item Screener total from RN. PACT: 2 or more = at risk for cognitive dysfunction"});
+f("mna","MNA score (short form, 0–14)","num",{geri:1,hint:"Nestlé Mini Nutritional Assessment total from RN. PACT: 7 or less malnourished; 10 or less document malnutrition"});
+f("katz","Katz ADL score (UAB scale 1–12, 12 = best)","num",{geri:1,hint:"Enter total. PACT Risk Optimization: ≤4 = impaired"});
+GERI=false;
 g("DASI items, hardest first (first Yes auto-scores everything below it)");
 DASI.forEach((d,i)=>f("d"+i,d[0],"sel",{opts:YN,dasi:1}));
 
@@ -227,6 +233,7 @@ function asaS(){
  const age=num("age"),bmi=num("bmi");
  if(bmi!==null&&bmi>60&&V["a"+A4OSA])why.push("BMI >60 with OSA or severe heart/pulmonary disease");else if(bmi!==null&&bmi>=50)near.push("BMI "+bmi);
  if(age!==null&&age>90&&V.cfs&&+V.cfs>=4)why.push("Age >90 with evidence of frailty (CFS ≥4)");else if(age!==null&&age>=85)near.push("age "+age);
+ {const fr=frailsum();if(!fr.hidden&&fr.value>=2&&!(V.cfs&&+V.cfs>=5))why.push("2 or more PACT frailty screens positive (Risk Optimization: ASA 4)")}
  if(V.valve==="s")why.push("Severe aortic or mitral stenosis");if(V.valve==="rf")why.push("Severe valvular regurgitation with RV failure");if(yn("phtn")===1)why.push("Pulmonary hypertension, RVSP >60");if(yn("cva")===1)why.push("Stroke or TIA in last 3 months");if(V.stent==="2")why.push("Cardiac stent in last 90 days");
  A4.forEach((t,i)=>{if(V["a"+i]&&i!==A4OSA)why.push(t)});
  o.missing=[...new Set(ms)];
@@ -294,17 +301,53 @@ function acc(){
  step("<b>Step 8.</b> Abnormal biomarker: multidisciplinary team discussion of risks and benefits of additional cardiac evaluation. If pursued: consider echocardiography, noninvasive stress testing (COR 2b), or CCTA (COR 2b). Low-risk findings → proceed. Elevated-risk findings (e.g., left main or multivessel CAD) → consider alternative strategies (deferral, noninvasive or invasive treatment, palliation) or proceed with postoperative troponin surveillance (COR 2b). If additional evaluation is deferred → alternative strategies.");
  step("PACT: collaborate with the attending for MICA ≥1% with DASI <34; recent echo (within 12 months) for HF, valve disease or pulmonary hypertension.");
  fin("Team discussion on cardiac evaluation",["warn","Abnormal biomarker"]);return o}
-const SCORES=[["ASA",asaS],["ACC/AHA",acc],["MICA",mica],["AUB-HAS2",aub],["DASI",dasi],["MELD 3.0",meld],["VOCAL-Penn",vocal],["CFS",cfs],["STOP-Bang",stop],["PONV",ponv]];
+
+function elder(){return num("age")!==null&&num("age")>65}
+function sis(){
+ const o={title:"SIS (Six-Item Screener)",cite:"Callahan 2002. PACT: 2 or more missed = at risk for cognitive dysfunction. Age >65 only.",need:["sis"],notes:[],flags:[],hidden:!elder()};
+ const m=num("sis");o.missing=m===null?["sis"]:[];if(m===null){o.status="none";return o}
+ o.status="done";o.value=m;o.unit="/ 6 missed";o.chip=m>=2?["warn","At risk for cognitive dysfunction"]:["ok","Not at risk for cognitive dysfunction"];
+ if(m>6||m<0)o.notes.push("Enter the number of items missed, 0 to 6.");
+ o.flags.push("Entered as the number of items MISSED (2 or more missed = 4 or fewer correct, the published cutoff). Confirm this matches how the RN charts it.");
+ return o}
+function mna(){
+ const o={title:"MNA (Nestlé Mini Nutritional Assessment)",cite:"Short-form scale 0–14: 12–14 normal; 8–11 at risk of malnutrition; 0–7 malnourished. PACT: ≤7 frailty factor; ≤10 document malnutrition.",need:["mna"],notes:[],flags:[],hidden:!elder()};
+ const s=num("mna");o.missing=s===null?["mna"]:[];if(s===null){o.status="none";return o}
+ o.status="done";o.value=s;o.unit="/ 14";o.chip=s>=12?["ok","Normal nutritional status"]:s>=8?["mid","At risk for malnutrition"]:["warn","Malnourished"];
+ if(s<=10)o.notes.push("MNA ≤10: document malnutrition and recommend high-protein supplementation per Risk Optimization; check albumin/prealbumin.");if(s<=7)o.notes.push("MNA ≤7 counts as a PACT frailty screen.");
+ if(s>14)o.notes.push("Score is above 14: this page expects the short-form total (0–14). A full 30-point MNA uses different cutoffs.");
+ return o}
+function katz(){
+ const o={title:"Katz ADL (UAB 1–12)",cite:"PACT Risk Optimization: Katz ≤4 = impaired. Higher = more independent.",need:["katz"],notes:[],flags:[],hidden:!elder()};
+ const k=num("katz");o.missing=k===null?["katz"]:[];if(k===null){o.status="none";return o}
+ o.status="done";o.value=k;o.unit="/ 12";o.chip=k<=4?["warn","ADL impaired (≤4)"]:["ok","Not impaired"];
+ const c=V.cfs?+V.cfs:null,d=dasi();const dv=d.status==="done"?parseFloat(d.value):null;
+ const odd=[];
+ if(k>=11&&((c!==null&&c>=6)||(dv!==null&&dv<10)))odd.push("Katz looks high for the frailty/function entered (CFS "+(c||"?")+", DASI "+(dv===null?"?":dv)+"): recheck");
+ if(k<=4&&((c!==null&&c<=3)||(dv!==null&&dv>=34)))odd.push("Katz looks low for the frailty/function entered (CFS "+(c||"?")+", DASI "+(dv===null?"?":dv)+"): recheck");
+ if(odd.length)odd.forEach(t=>o.notes.push("<b>Consistency check:</b> "+t+"."));else if(c!==null||dv!==null)o.notes.push("Consistent with the CFS and DASI entered.");
+ o.flags.push("Expected pattern: lower DASI and higher CFS go with lower Katz. The consistency cutoffs (Katz ≥11 vs CFS ≥6 or DASI <10; Katz ≤4 vs CFS ≤3 or DASI ≥34) are my placeholders: please give your own. Katz is entered as a total because I do not know UAB's 12-point item scoring.");
+ return o}
+function frailsum(){
+ const o={title:"PACT frailty screens (elder care)",cite:"Risk Optimization: age >85, Katz ≤4, SIS ≥2 missed, MNA ≤7, CFS ≥5. Age >65 only.",need:[],notes:[],flags:[],hidden:!elder()};
+ const items=[["Age >85",num("age")>85],["Katz ≤4",num("katz")===null?null:num("katz")<=4],["SIS ≥2 missed",sis().status==="done"?sis().chip[0]==="warn":null],["MNA ≤7",(()=>{const m=mna();return m.status==="done"?parseFloat(m.value)<=7:null})()],["CFS ≥5",V.cfs?+V.cfs>=5:null]];
+ const pos=items.filter(i=>i[1]===true).map(i=>i[0]),unk=items.filter(i=>i[1]===null).map(i=>i[0]);
+ o.missing=[];o.value=pos.length;o.unit="/ 5 positive";o.status=unk.length?"partial":"done";
+ o.chip=pos.length>=2?["warn","Frail: add Frailty to problem list"]:unk.length?["na","Incomplete"]:["ok","Fewer than 2 positive"];
+ if(pos.length)o.notes.push("Positive: "+pos.join(", ")+".");if(unk.length)o.notes.push("Not yet scored: "+unk.join(", ")+".");
+ if(pos.length>=2)o.notes.push("PACT: address each item individually, add Frailty to the problem list, notify OR scheduling of fall risk if applicable, confirm advance directives, power of attorney and code status. ASA 4 if age >90 or 2 or more frailty screens.");
+ return o}
+const SCORES=[["ASA",asaS],["ACC/AHA",acc],["MICA",mica],["AUB-HAS2",aub],["DASI",dasi],["MELD 3.0",meld],["VOCAL-Penn",vocal],["CFS",cfs],["SIS",sis],["MNA",mna],["Katz",katz],["Frailty screens",frailsum],["STOP-Bang",stop],["PONV",ponv]];
 // ---------- render
 function buildInputs(){
  const t=document.getElementById("inp");let h="";
  F.forEach(x=>{
-  if(x.grp){h+=`<tr class="grp"><td colspan="2">${x.grp}</td></tr>`;return}
+  if(x.grp){h+=`<tr class="grp${x.geri?" geri":""}"><td colspan="2">${x.grp}</td></tr>`;return}
   let c="";
   if(x.type==="num")c=`<input type="number" step="any" id="${x.id}" oninput="upd('${x.id}',this.value)">`;
   else if(x.type==="sel")c=`<select id="${x.id}" onchange="upd('${x.id}',this.value)">${x.opts.map(o=>`<option value="${o[0]}">${o[1]}</option>`).join("")}</select>`;
   else c=`<input type="checkbox" id="${x.id}" onchange="upd('${x.id}',this.checked)">`;
-  h+=`<tr id="r_${x.id}"><td class="l"><span id="lb_${x.id}">${x.label}</span>${x.hint?`<small>${x.hint}</small>`:""}<span class="tags" id="t_${x.id}"></span></td><td>${c}</td></tr>`});
+  h+=`<tr id="r_${x.id}"${x.geri?' class="geri"':""}><td class="l"><span id="lb_${x.id}">${x.label}</span>${x.hint?`<small>${x.hint}</small>`:""}<span class="tags" id="t_${x.id}"></span></td><td>${c}</td></tr>`});
  t.innerHTML=h}
 const U={L:'cm',W:'kg'};
 function toCanon(id,val){if(val===""||isNaN(parseFloat(val)))return val;const x=parseFloat(val);if((id==="height"||id==="neck")&&U.L==="in")return String(x*2.54);if(id==="weight"&&U.W==="lb")return String(x*0.45359237);return val}
@@ -319,12 +362,12 @@ function clearAll(){for(const k in V)delete V[k];document.querySelectorAll("#inp
 let LAST=[];
 function render(){
  for(const k in need)delete need[k];
- const out=SCORES.map(([n,fn])=>{const o=fn();o.short=n;
+ const out=SCORES.map(([n,fn])=>{const o=fn();o.short=n;if(o.hidden){o.nd=[];return o}
   let nd=o.missing.slice();if(n==="STOP-Bang"&&o.missingBic)nd.push("hco3");
   if(n==="DASI"&&nd.length)nd=o.missing;
   o.nd=nd;if(nd.length&&!(o.status==="done"&&n!=="STOP-Bang"&&n!=="DASI"))addNeed(n,nd);else if(nd.length&&o.status!=="done")addNeed(n,nd);
   return o});
- LAST=out;
+ const outAll=out;out.splice(0,out.length,...out.filter(o=>!o.hidden));LAST=out;document.querySelectorAll(".geri").forEach(r=>r.style.display=elder()?"":"none");
  // markings
  F.forEach(x=>{if(!x.id)return;const r=document.getElementById("r_"+x.id),t=document.getElementById("t_"+x.id);const s=need[x.id];const empty=V[x.id]===undefined||V[x.id]===""||V[x.id]===false;
   const hl=s&&empty&&x.type!=="chk";r.classList.toggle("need",!!hl);t.innerHTML=hl?[...s].map(n=>`<span class="tag">${n}</span>`).join(""):""});
@@ -342,7 +385,7 @@ function copySummary(){
   else if(n==="VOCAL-Penn"){L.push("VOCAL-Penn: "+o.value+" 30-day mortality ("+t.replace(" · ",", ")+")");return}
   else if(n==="MELD 3.0"){L.push("MELD 3.0: "+v+" ("+t+")");return}
   else if(n==="DASI")v=v+" ("+((0.43*parseFloat(v)+9.6)/3.5).toFixed(1)+" METs)";
-  else if(n==="PONV")v=v+"/4";else if(n==="STOP-Bang"){v=v+"/8";if(num("hco3")>=28)t+="; bicarbonate "+num("hco3")+" (≥28)"}else if(n==="AUB-HAS2")v=v+"/5";else if(n==="CFS")v=v+"/9";
+  else if(n==="SIS")v=v+"/6 missed";else if(n==="MNA")v=v+"/14";else if(n==="Katz")v=v+"/12";else if(n==="Frailty screens")v=v+"/5 positive";else if(n==="PONV")v=v+"/4";else if(n==="STOP-Bang"){v=v+"/8";if(num("hco3")>=28)t+="; bicarbonate "+num("hco3")+" (≥28)"}else if(n==="AUB-HAS2")v=v+"/5";else if(n==="CFS")v=v+"/9";
   else if(n==="ASA")v=v.replace("ASA ","");
   L.push(n+": "+v+(t?" – "+t:""))});
  navigator.clipboard.writeText(L.join("\n")).then(()=>{const c=document.getElementById("copied");c.textContent="Copied";setTimeout(()=>c.textContent="",1500)}).catch(()=>{})}
