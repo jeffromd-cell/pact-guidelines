@@ -278,8 +278,8 @@ function acc(){
  // Step 7 biomarkers
  const b=num("bnp"),nt=num("ntbnp"),tr=num("trop");
  if(b===null&&nt===null){o.missing=o.missing.concat(["bnp"]);step("<b>Step 7.</b> Obtain BNP or NT-proBNP (COR 2a); consider troponin (COR 2b). PACT: BNP and hs-troponin for elevated MACE with reduced functional capacity.");fin("Obtain BNP/NT-proBNP ± troponin",["mid","Biomarkers needed"]);return o}
- const abn=(b!==null&&b>92)||(nt!==null&&nt>=300)||(tr!==null&&tr>=20);
- step("<b>Step 7.</b> Biomarkers: "+[b!==null?"BNP "+b:"",nt!==null?"NT-proBNP "+nt:"",tr!==null?"hs-troponin "+tr:"troponin not entered"].filter(x=>x).join(", ")+". "+(abn?"Abnormal (BNP >92, NT-proBNP ≥300, or hs-troponin ≥20 per PACT).":"Normal."));
+ const abn=(b!==null&&b>=300)||(nt!==null&&nt>=300)||(tr!==null&&tr>=20);
+ step("<b>Step 7.</b> Biomarkers: "+[b!==null?"BNP "+b:"",nt!==null?"NT-proBNP "+nt:"",tr!==null?"hs-troponin "+tr:"troponin not entered"].filter(x=>x).join(", ")+". "+(abn?"Abnormal (UAB/PACT: BNP ≥300 pg/mL, NT-proBNP ≥300 ng/L, or hs-troponin ≥20 ng/L).":"Normal."));
  if(!abn){fin("Proceed to surgery",["ok","Normal biomarkers"]);return o}
  step("<b>Step 8.</b> Abnormal biomarker: multidisciplinary team discussion of risks and benefits of additional cardiac evaluation. If pursued: consider echocardiography, noninvasive stress testing (COR 2b), or CCTA (COR 2b). Low-risk findings → proceed. Elevated-risk findings (e.g., left main or multivessel CAD) → consider alternative strategies (deferral, noninvasive or invasive treatment, palliation) or proceed with postoperative troponin surveillance (COR 2b). If additional evaluation is deferred → alternative strategies.");
  step("PACT: collaborate with the attending for MICA ≥1% with DASI <34; recent echo (within 12 months) for HF, valve disease or pulmonary hypertension.");
