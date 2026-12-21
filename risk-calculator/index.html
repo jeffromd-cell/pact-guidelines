@@ -51,7 +51,7 @@ const YN=[["","—"],["1","Yes"],["0","No"]];
 const PROCS=[["","—"],["hernia","Hernia (reference)",0],["anorectal","Anorectal",-0.16],["aortic","Aortic",1.6],["bariatric","Bariatric",-0.25],["brain","Brain",1.4],["breast","Breast",-1.61],["cardiac","Cardiac",1.01],["ent","ENT (excl. thyroid/parathyroid)",0.71],["foregut","Foregut / hepato-pancreato-biliary",1.39],["gb","Gallbladder, appendix, adrenal, spleen",0.59],["intest","Intestinal (below duodenum)",1.14],["neck","Neck (thyroid/parathyroid)",0.18],["ob","Obstetric / gynecologic",0.76],["ortho","Orthopedic",0.8],["abdother","Abdomen, other",1.13],["pvasc","Peripheral vascular (non-aortic, non-vein)",0.86],["skin","Skin",0.54],["spine","Spine",0.21],["thor","Thoracic (non-esophageal, non-cardiac)",0.4],["vein","Vein",-1.09],["uro","Urology",-0.26]];
 const CFSL=["","1 Very fit","2 Fit","3 Managing well","4 Living with very mild frailty","5 Mildly frail","6 Moderately frail","7 Severely frail","8 Very severely frail","9 Terminally ill"];
 const DASI=[["Strenuous sports (swimming, singles tennis, football, basketball, skiing)",7.5],["Run a short distance",8],["Heavy housework (scrub floors, lift/move heavy furniture)",8],["Moderate recreation (golf, bowling, dancing, doubles tennis)",6],["Yard work (rake leaves, weed, push a power mower)",4.5],["Climb a flight of stairs or walk up a hill",5.5],["Moderate housework (vacuum, sweep, carry groceries)",3.5],["Sexual relations",5.25],["Light housework (dust, wash dishes)",2.7],["Walk a block or two on level ground",2.75],["Walk indoors, such as around your house",1.75],["Take care of yourself (eat, dress, bathe, toilet)",2.75]];
-const A4=["Any ventricular assist device","Severe aortic or mitral stenosis","Severe valvular regurgitation with RV failure","Recurrent ventricular arrhythmias or AICD shocks in last 60 days","HOCM with syncope","Cardiac stent, MI, stroke or PE in last 90 days","Stroke or TIA in last 3 months","Bilateral carotid stenosis, uncorrected","Metastatic brain cancer","ALS with respiratory compromise","Acute respiratory failure or ECMO in last 90 days","Pulmonary hypertension, RVSP >60","Dependent on supplemental oxygen","Daytime BiPAP dependence (chronic respiratory failure)","Acute liver failure","ESRD with dialysis not working","Pheochromocytoma with end-organ damage or untreated HTN","Recurrent DKA","Metastatic cancer with malnutrition, severe anemia, neutropenia or organ failure","Sepsis","OSA or severe heart/pulmonary disease present (for BMI >60 rule)","Paralysis disorder with pressure ulcers","Massive trauma, multiple organ systems"];
+const A4=["Any ventricular assist device","Recurrent ventricular arrhythmias or AICD shocks in last 60 days","HOCM with syncope","MI or PE in last 90 days","Bilateral carotid stenosis, uncorrected","Metastatic brain cancer","ALS with respiratory compromise","Acute respiratory failure or ECMO in last 90 days","Dependent on supplemental oxygen","Daytime BiPAP dependence (chronic respiratory failure)","Acute liver failure","ESRD with dialysis not working","Pheochromocytoma with end-organ damage or untreated HTN","Recurrent DKA","Metastatic cancer with malnutrition, severe anemia, neutropenia or organ failure","Sepsis","OSA or severe heart/pulmonary disease present (for BMI >60 rule)","Paralysis disorder with pressure ulcers","Massive trauma, multiple organ systems"];
 // input definitions
 const F=[];function g(n){F.push({grp:n})}
 function f(id,label,type,o){F.push(Object.assign({id,label,type},o||{}))}
@@ -69,7 +69,7 @@ f("heartdz","History of heart disease (CAD, HF, valvular, arrhythmia)","sel",{op
 g("Cardiac pathway (ACC/AHA 2024)");
 f("cvother","Other CV risk factor: diabetes, high cholesterol, family history of premature CAD","sel",{opts:YN,opt:1});
 f("acute","Acute cardiac condition now: ACS, unstable arrhythmia, decompensated HF","sel",{opts:YN});
-f("valve","Severe valvular heart disease","sel",{opts:YN});f("phtn","Severe pulmonary hypertension","sel",{opts:YN});f("conghd","Elevated-risk congenital heart disease","sel",{opts:YN});f("cva","Recent stroke","sel",{opts:YN});f("stent","Prior coronary stent or CABG","sel",{opts:YN});f("cied","CIED present (pacemaker/ICD)","sel",{opts:YN});
+f("valve","Severe valvular heart disease","sel",{opts:[["","—"],["0","None"],["s","Severe aortic or mitral stenosis"],["r","Severe regurgitation, no RV failure"],["rf","Severe regurgitation with RV failure"]],hint:"Also feeds ASA 4 (stenosis, or regurgitation with RV failure)"});f("phtn","Severe pulmonary hypertension (RVSP >60 mmHg)","sel",{opts:YN,hint:"Also feeds ASA 4"});f("conghd","Elevated-risk congenital heart disease","sel",{opts:YN});f("cva","Stroke or TIA within last 3 months","sel",{opts:YN,hint:"Also feeds ASA 4"});f("stent","Coronary stent or CABG","sel",{opts:[["","—"],["0","None"],["1","Stent/CABG more than 90 days ago"],["2","Cardiac stent within last 90 days"]],hint:"Stent within 90 days also feeds ASA 4"});f("cied","CIED present (pacemaker/ICD)","sel",{opts:YN});
 f("furthr","Would further cardiac testing change surgical or perioperative management?","sel",{opts:YN,opt:1});
 f("bnp","BNP (pg/mL = ng/L)","num",{opt:1});f("ntbnp","NT-proBNP (ng/L)","num",{opt:1,hint:"Use BNP or NT-proBNP"});f("trop","hs-troponin (ng/L)","num",{opt:1,hint:"PACT: ≥20 ng/L attention; AHA: >99th percentile URL"});
 g("Labs");
@@ -85,6 +85,7 @@ DASI.forEach((d,i)=>f("d"+i,d[0],"sel",{opts:YN,dasi:1}));
 f("dasiov","DASI total override (eyeball, max 58.2)","num",{opt:1,hint:"PACT: be very sensitive to real activity; overrides items"});
 g("PACT ASA 4 criteria present (check any)");
 A4.forEach((t,i)=>f("a"+i,t,"chk"));
+const A4OSA=A4.findIndex(t=>t.startsWith("OSA"));
 const V={};
 // ---------- helpers
 const num=id=>{const x=parseFloat(V[id]);return isNaN(x)?null:x};
@@ -221,9 +222,10 @@ function asaS(){
  if(V.cirrhosis===undefined||V.cirrhosis==="")ms.push("cirrhosis");
  else if(yn("cirrhosis")){const m=meldCore();if(m.missing.length){m.missing.forEach(i=>ms.push(i))}else if(m.mn>15)why.push("Cirrhosis with MELD-Na "+m.mn+" (>15)");else if(m.mn>=12)near.push("MELD-Na "+m.mn)}
  const age=num("age"),bmi=num("bmi");
- if(bmi!==null&&bmi>60&&V.a20)why.push("BMI >60 with OSA or severe heart/pulmonary disease");else if(bmi!==null&&bmi>=50)near.push("BMI "+bmi);
+ if(bmi!==null&&bmi>60&&V["a"+A4OSA])why.push("BMI >60 with OSA or severe heart/pulmonary disease");else if(bmi!==null&&bmi>=50)near.push("BMI "+bmi);
  if(age!==null&&age>90&&V.cfs&&+V.cfs>=4)why.push("Age >90 with evidence of frailty (CFS ≥4)");else if(age!==null&&age>=85)near.push("age "+age);
- A4.forEach((t,i)=>{if(V["a"+i]&&!(i===20))why.push(t)});
+ if(V.valve==="s")why.push("Severe aortic or mitral stenosis");if(V.valve==="rf")why.push("Severe valvular regurgitation with RV failure");if(yn("phtn")===1)why.push("Pulmonary hypertension, RVSP >60");if(yn("cva")===1)why.push("Stroke or TIA in last 3 months");if(V.stent==="2")why.push("Cardiac stent in last 90 days");
+ A4.forEach((t,i)=>{if(V["a"+i]&&i!==A4OSA)why.push(t)});
  o.missing=[...new Set(ms)];
  o.status="done";
  if(why.length){o.value="ASA 4";o.unit="suggested";o.chip=["warn","PACT ASA 4 criteria met"];o.notes.push("Reasons: "+why.join("; ")+".");o.notes.push("Suggested justification: \"ASA 4 due to severe systemic disease with limited physiologic reserve ("+why.slice(0,3).join(", ")+").\"");
@@ -231,6 +233,7 @@ function asaS(){
   if(ASA()&&ASA()<4)o.notes.push("Entered ASA is "+ASA()+": differs from suggestion.");o.btn=1;o.cls='asa4'}
  else if(near.length>=2){o.value="Consider ASA 4";o.unit="";o.cls="asan";o.chip=["mid","Combination near thresholds"];o.notes.push("PACT: strongly consider ASA 4 when comorbidities nearly reach thresholds. Near-threshold: "+near.join("; ")+".")}
  else{o.value="No ASA 4 trigger";o.unit="";o.chip=["na","ASA 1–3 by clinical judgment"];if(near.length)o.notes.push("Near-threshold: "+near.join("; ")+".");o.notes.push("Based only on the PACT ASA 4 criteria entered here; this page cannot distinguish ASA 1, 2 and 3.")}
+ ["valve","phtn","cva","stent"].forEach(i=>{if(V[i]===undefined||V[i]==="")ms.push(i)});o.missing=[...new Set(ms)];
  const un=A4.filter((t,i)=>!V["a"+i]).length;o.notes.push(un+" of "+A4.length+" checklist criteria are unchecked (unchecked is treated as not present). Review them before relying on this.");
  o.flags.push("This is not an ASA assignment. ASA is independent of functional capacity and anesthesia type.");
  return o}
@@ -255,7 +258,7 @@ function acc(){
  step("<b>Step 3.</b> No acute cardiac condition.");
  // Step 4 risk modifiers
  const fr=V.cfs?(+V.cfs>=5):null;
- const mods=[["valve","severe valvular disease"],["phtn","severe pulmonary hypertension"],["conghd","elevated-risk congenital heart disease"],["cva","recent stroke"],["stent","prior coronary stent/CABG"],["cied","CIED present"]].filter(m=>yn(m[0])===1).map(m=>m[1]);if(fr)mods.push("frailty (CFS ≥5)");
+ const mods=[[["s","r","rf"].includes(V.valve),"severe valvular disease"],[yn("phtn")===1,"severe pulmonary hypertension"],[yn("conghd")===1,"elevated-risk congenital heart disease"],[yn("cva")===1,"recent stroke"],[V.stent==="1"||V.stent==="2","prior coronary stent/CABG"],[yn("cied")===1,"CIED present"]].filter(m=>m[0]).map(m=>m[1]);if(fr)mods.push("frailty (CFS ≥5)");
  let modPresent=mods.length>0;
  if(!modPresent){const m=mk(["valve","phtn","conghd","cva","stent","cied","cfs"]);if(m.length){o.missing=m;fin("Need risk-modifier data",["na","Step 4 incomplete"]);step("<b>Step 4.</b> Risk modifiers not fully answered.");return o}}
  let calcElev=null;
