@@ -4,17 +4,22 @@
 <meta name="claude:search" content="A single-page perioperative risk calculator. Enter each patient data element once in a table and nine scores update live (ASA suggestion, MICA, AUB-HAS2, DASI, MELD 3.0, VOCAL-Penn inputs, Clinical Frailty Scale, STOP-Bang with bicarbonate, PONV Apfel). Missing inputs are highlighted in amber per score. Green and white clinical layout; also called a preop risk score dashboard.">
 <style>
 :root{--g:#1E6B52;--gl:#e6f1ed;--amber:#fff4d6;--amberb:#e0a800;--red:#b3261e;--ink:#1d2421;--mut:#5b6762;--line:#d5dcd9;--bg:#f5f7f6}
-*{box-sizing:border-box}body{margin:0;font-family:Arial,Helvetica,sans-serif;color:var(--ink);background:var(--bg);font-size:14px}
+*{box-sizing:border-box}html,body{height:100%}body{margin:0;font-family:Arial,Helvetica,sans-serif;color:var(--ink);background:var(--bg);font-size:14px;display:flex;flex-direction:column;overflow:hidden}
 header{background:var(--g);color:#fff;padding:12px 18px}header h1{margin:0;font-size:19px}header p{margin:3px 0 0;font-size:12px;opacity:.92}
-.bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:8px 18px;background:#fff;border-bottom:1px solid var(--line);font-size:12.5px;position:sticky;top:0;z-index:5}
+.bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:8px 18px;background:#fff;border-bottom:1px solid var(--line);font-size:12.5px;flex:none}
 .bar button{font:inherit;padding:5px 10px;border:1px solid var(--g);background:#fff;color:var(--g);border-radius:5px;cursor:pointer}.bar button.p{background:var(--g);color:#fff}
 #miss{font-weight:bold;color:#8a5a00}
-main{display:grid;grid-template-columns:minmax(380px,46%) 1fr;gap:14px;padding:14px 18px;align-items:start}
-@media(max-width:900px){main{grid-template-columns:1fr}}
+main{display:grid;grid-template-columns:minmax(300px,32%) 1fr;gap:14px;padding:12px 18px;flex:1;min-height:0}
+#left,#right{min-height:0;overflow-y:auto}#right{padding-right:4px}
+@media(max-width:900px){body{overflow:auto;display:block}main{grid-template-columns:1fr;display:block}#left,#right{overflow:visible}#left{margin-bottom:14px}}
+.rowlabel{font-size:12px;font-weight:bold;color:#14503c;text-transform:uppercase;letter-spacing:.4px;margin:2px 0 5px}
+.crow{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px;margin-bottom:14px}
+.crow .card{margin-bottom:0}
+.cite{font-size:11px;color:var(--mut);margin-bottom:6px}
 .panel{background:#fff;border:1px solid var(--line);border-radius:8px;overflow:hidden}
 .panel h2{margin:0;padding:9px 12px;font-size:14px;background:#14503c;color:#fff;border-bottom:1px solid var(--line)}
-table{width:100%;border-collapse:collapse}td{padding:4px 10px;border-bottom:1px solid #eef1ef;vertical-align:middle}
-td.l{width:46%}td.l small{display:block;color:var(--mut);font-size:11px}
+table{width:100%;border-collapse:collapse}td{padding:8px 10px;border-bottom:1px solid #eef1ef;vertical-align:middle;line-height:1.5}
+td.l{width:52%}td.l small{display:block;color:var(--mut);font-size:11px}
 tr.grp td{background:#1E6B52;font-weight:bold;color:#fff;font-size:12px;padding:7px 10px;text-transform:uppercase;letter-spacing:.3px}
 tr.need td{background:var(--amber)}tr.need input,tr.need select{border-color:var(--amberb)}
 input,select{font:inherit;padding:4px 6px;border:1px solid #b9c4bf;border-radius:4px;width:100%;max-width:170px;background:#fff}
@@ -25,7 +30,7 @@ input[type=checkbox]{width:auto;transform:scale(1.2)}
 .card .h b{color:#fff;font-size:15px}.card .h span{font-size:11px;color:#dcebe5}
 .card.asa4{border:3px solid var(--red)}.card.asa4 .h{background:var(--red)}.card.asa4 .big{font-size:40px;color:var(--red)}.card.asa4 .b{background:#fff3f2}.card.asa4 button{background:var(--red);color:#fff;border:0;padding:8px 14px;font-weight:bold;font-size:14px;border-radius:5px;cursor:pointer}
 .card.asan{border:3px solid var(--amberb)}.card.asan .h{background:#8a5a00}.card.asan .big{font-size:28px}
-.card .b{padding:10px 12px}.big{font-size:26px;font-weight:bold}.big small{font-size:13px;font-weight:normal;color:var(--mut)}
+.card .b{padding:10px 12px}.big{font-size:24px;font-weight:bold;display:block}.chip{margin-left:0!important;margin-top:4px}.big small{font-size:13px;font-weight:normal;color:var(--mut)}
 .chip{display:inline-block;padding:2px 8px;border-radius:10px;font-size:12px;font-weight:bold;margin-left:6px}
 .ok{background:#dff1e6;color:#14532d}.warn{background:#fde7e5;color:var(--red)}.mid{background:#fff0c2;color:#6b4b00}.na{background:#eceeed;color:#555}
 .missing{margin-top:6px;padding:6px 8px;background:var(--amber);border:1px solid var(--amberb);border-radius:5px;font-size:12.5px}
@@ -39,8 +44,8 @@ a{color:#1b5aa8}ul{margin:4px 0 4px 18px;padding:0}
 <p>Enter each data element once; every score that needs it updates live. Decision support only: verify against source calculators and clinical judgment. Nothing is stored or transmitted; refreshing the page clears all entries. Do not rely on this page for charting without verification.</p></header>
 <div class="bar"><span id="miss"></span><label>Height/neck <select id="uL" onchange="setUnits()" style="width:auto"><option value="cm">cm</option><option value="in">inches</option></select></label><label>Weight <select id="uW" onchange="setUnits()" style="width:auto"><option value="kg">kg</option><option value="lb">pounds</option></select></label><button onclick="copySummary()" class="p">Copy score summary</button><button onclick="clearAll()">Clear all</button><span id="copied"></span></div>
 <main>
-<div class="panel"><h2>Inputs (amber = needed by at least one incomplete score)</h2><table id="inp"></table></div>
-<div id="cards"></div>
+<div id="left"><div class="panel"><h2>Inputs (amber = needed by at least one incomplete score)</h2><table id="inp"></table></div></div>
+<div id="right"><div id="cards"></div></div>
 </main>
 <footer>
 <b>Sources.</b> ASA: PACT "ASA DASI METS MACE Clarification" v2.0 (11/13/2025) and Patient Severity and Surgical Location Guidelines v7.5; thresholds from the PACT Rapid prompt and Risk Optimization v6.2. MICA: Gupta PK et al., Circulation 2011;124:381-7. AUB-HAS2: Dakik HA et al., J Am Coll Cardiol 2019;73:3067-78. DASI: Hlatky MA et al., Am J Cardiol 1989;64:651-4. MELD 3.0: Kim WR et al., Gastroenterology 2021;161:1887-95. MELD-Na: UNOS/OPTN 2016 formula. VOCAL-Penn: Mahmud N et al., Hepatology 2021;73:204-18. CFS: Rockwood K et al., CMAJ 2005;173:489-95. STOP-Bang: Chung F et al., Anesthesiology 2008;108:812-21; bicarbonate: Chung F et al., Chest 2013;143:1284-93. PONV: Apfel CC et al., Anesthesiology 1999;91:693-700.
@@ -58,28 +63,28 @@ function f(id,label,type,o){F.push(Object.assign({id,label,type},o||{}))}
 let GERI=false;
 g("Demographics / body");
 f("age","Age (years)","num");f("sex","Sex","sel",{opts:[["","—"],["M","Male"],["F","Female"]]});
-f("height","Height (cm)","num",{opt:1});f("weight","Weight (kg)","num",{opt:1});f("bmi","BMI (kg/m²)","num",{hint:"Auto-fills from height and weight, or enter directly"});f("neck","Neck circumference (cm)","num",{hint:"STOP-Bang: >40 cm (about 16 in) = 1 point"});
+f("height","Height (cm)","num",{opt:1});f("weight","Weight (kg)","num",{opt:1});f("bmi","BMI (kg/m²)","num",{hint:"Auto-fills from height and weight, or enter directly"});f("neck","Neck circumference (cm)","num",{hint:"Over 40 cm (about 16 in) counts as positive"});
 g("Surgery");
-f("proc","Procedure category (MICA)","sel",{opts:PROCS.map(p=>[p[0],p[1]])});f("vpcat","Surgery category (VOCAL-Penn, cirrhosis only)","sel",{opts:VPC,opt:1,hint:"Model categories. Abdominal: cholecystectomy, colectomy, appendectomy, laparotomy, pancreatectomy. Abdominal wall: inguinal/umbilical/ventral hernia. Vascular: aortic repair, bypass, endarterectomy. Major ortho: TKA, THA, amputation, femoral neck fracture. Chest/cardiac: lobectomy, CABG, valve. Not listed (e.g., ENT, urology, gyn, spine, breast, skin): pick Other."});f("emergent","Emergent / urgent surgery","sel",{opts:YN});
+f("proc","Procedure category","sel",{opts:PROCS.map(p=>[p[0],p[1]])});f("vpcat","Surgery type if cirrhosis","sel",{opts:VPC,opt:1,hint:"Abdominal: cholecystectomy, colectomy, appendectomy, laparotomy, pancreatectomy. Abdominal wall: inguinal/umbilical/ventral hernia. Vascular: aortic repair, bypass, endarterectomy. Major ortho: TKA, THA, amputation, femoral neck fracture. Chest/cardiac: lobectomy, CABG, valve. Not listed (e.g., ENT, urology, gyn, spine, breast, skin): pick Other."});f("emergent","Emergent / urgent surgery","sel",{opts:YN});
 g("Status / ASA");
-f("asa","ASA class (clinician-assigned)","sel",{opts:[["","—"],["1","1"],["2","2"],["3","3"],["4","4"],["5","5"]],hint:"Entered by clinician; used by MICA and VOCAL-Penn"});
+f("asa","ASA class (clinician-assigned)","sel",{opts:[["","—"],["1","1"],["2","2"],["3","3"],["4","4"],["5","5"]]});
 f("adl","Functional status (ADLs)","sel",{opts:[["","—"],["0","Independent"],["0.65","Partially dependent"],["1.03","Totally dependent"]],hint:"PACT: dependent on walker or wheelchair = partially dependent"});
 f("cfs","Clinical Frailty Scale","sel",{opts:CFSL.map((t,i)=>[i?String(i):"",i?t:"—"])});
 g("Cardiac");
-f("heartdz","History of heart disease (CAD, HF, valvular, arrhythmia)","sel",{opts:YN});f("sx","Dyspnea, angina or syncope symptoms","sel",{opts:YN});f("lvef","Most recent LVEF (%)","num",{hint:"PACT: <30% = ASA 4"});
-g("Cardiac pathway (ACC/AHA 2024)");
+f("heartdz","History of heart disease (CAD, HF, valvular, arrhythmia)","sel",{opts:YN});f("sx","Dyspnea, angina or syncope symptoms","sel",{opts:YN});f("lvef","Most recent LVEF (%)","num");
+g("Cardiac history");
 f("cvother","Other CV risk factor: diabetes, high cholesterol, family history of premature CAD","sel",{opts:YN,opt:1});
 f("acute","Acute cardiac condition now: ACS, unstable arrhythmia, decompensated HF","sel",{opts:YN});
-f("valve","Severe valvular heart disease","sel",{opts:[["","—"],["0","None"],["s","Severe aortic or mitral stenosis"],["r","Severe regurgitation, no RV failure"],["rf","Severe regurgitation with RV failure"]],hint:"Also feeds ASA 4 (stenosis, or regurgitation with RV failure)"});f("phtn","Severe pulmonary hypertension (RVSP >60 mmHg)","sel",{opts:YN,hint:"Also feeds ASA 4"});f("conghd","Uncorrected congenital heart disease, or any congenital defect with a significant shunt","sel",{opts:YN});f("cva","Stroke or TIA within last 3 months","sel",{opts:YN,hint:"Also feeds ASA 4"});f("stent","Coronary stent or CABG","sel",{opts:[["","—"],["0","None"],["1","Stent/CABG more than 90 days ago"],["2","Cardiac stent within last 90 days"]],hint:"Stent within 90 days also feeds ASA 4"});f("cied","CIED present (pacemaker/ICD)","sel",{opts:YN});
+f("valve","Severe valvular heart disease","sel",{opts:[["","—"],["0","None"],["s","Severe aortic or mitral stenosis"],["r","Severe regurgitation, no RV failure"],["rf","Severe regurgitation with RV failure"]]});f("phtn","Severe pulmonary hypertension (RVSP >60 mmHg)","sel",{opts:YN});f("conghd","Uncorrected congenital heart disease, or any congenital defect with a significant shunt","sel",{opts:YN});f("cva","Stroke or TIA within last 3 months","sel",{opts:YN});f("stent","Coronary stent or CABG","sel",{opts:[["","—"],["0","None"],["1","Stent/CABG more than 90 days ago"],["2","Cardiac stent within last 90 days"]]});f("cied","CIED present (pacemaker/ICD)","sel",{opts:YN});
 f("timesens","Is the procedure time-sensitive or urgent?","sel",{opts:YN,hint:"Yes: biomarkers and further testing may not be done. No: time allows biomarkers and cardiac evaluation"});
-f("bnp","BNP (pg/mL = ng/L)","num",{opt:1});f("ntbnp","NT-proBNP (ng/L)","num",{opt:1,hint:"Use BNP or NT-proBNP"});f("trop","hs-troponin (ng/L)","num",{opt:1,hint:"PACT: ≥20 ng/L attention; AHA: >99th percentile URL"});
+f("bnp","BNP (pg/mL = ng/L)","num",{opt:1});f("ntbnp","NT-proBNP (ng/L)","num",{opt:1,hint:"Use BNP or NT-proBNP"});f("trop","hs-troponin (ng/L)","num",{opt:1,hint:"20 ng/L or higher is abnormal"});
 g("Labs");
-f("cr","Creatinine (mg/dL)","num");f("bili","Total bilirubin (mg/dL)","num");f("inr","INR","num");f("na","Sodium (mmol/L)","num");f("alb","Albumin (g/dL)","num");f("hco3","Serum bicarbonate (mmol/L)","num");f("hgb","Hemoglobin (g/dL)","num");f("plt","Platelets (×10⁹/L)","num");f("hba1c","HbA1c (%)","num",{opt:1});f("dialysis","Dialysis ≥2 times in past 7 days","sel",{opts:YN,opt:1,hint:"MELD 3.0; blank is treated as No"});
+f("cr","Creatinine (mg/dL)","num");f("bili","Total bilirubin (mg/dL)","num");f("inr","INR","num");f("na","Sodium (mmol/L)","num");f("alb","Albumin (g/dL)","num");f("hco3","Serum bicarbonate (mmol/L)","num");f("hgb","Hemoglobin (g/dL)","num");f("plt","Platelets (×10⁹/L)","num");f("hba1c","HbA1c (%)","num",{opt:1});f("dialysis","Dialysis ≥2 times in past 7 days","sel",{opts:YN,opt:1,hint:"Blank is treated as No"});
 g("Liver");
-f("cirrhosis","Cirrhosis","sel",{opts:YN,opt:1,hint:"PACT ASA 4 liver rule applies to cirrhosis"});f("masld","MASLD / NAFLD (VOCAL-Penn)","sel",{opts:YN,hint:"MASLD = metabolic dysfunction-associated steatotic liver disease, the current name for NAFLD (non-alcoholic fatty liver disease): fat in more than 5% of liver cells plus at least one cardiometabolic risk factor (obesity, diabetes, hypertension, dyslipidemia), without heavy alcohol use or another cause. Mark Yes if either diagnosis is documented."});
-g("STOP-Bang (BMI, age, neck, sex come from above)");
+f("cirrhosis","Cirrhosis","sel",{opts:YN,opt:1});f("masld","MASLD / NAFLD","sel",{opts:YN,hint:"MASLD = metabolic dysfunction-associated steatotic liver disease, the current name for NAFLD (non-alcoholic fatty liver disease): fat in more than 5% of liver cells plus at least one cardiometabolic risk factor (obesity, diabetes, hypertension, dyslipidemia), without heavy alcohol use or another cause. Mark Yes if either diagnosis is documented."});
+g("Sleep apnea screen");
 f("snore","Snoring loudly","sel",{opts:YN});f("tired","Tired, fatigued or sleepy in daytime","sel",{opts:YN});f("apnea","Observed apnea","sel",{opts:YN});f("htn","Hypertension (treated or diagnosed)","sel",{opts:YN});
-g("PONV (Apfel)");
+g("Postoperative nausea and vomiting");
 f("nonsmoker","Non-smoker","sel",{opts:YN});f("ponvhx","History of PONV or motion sickness","sel",{opts:YN});f("opioid","Postoperative opioids expected","sel",{opts:YN});
 g("Elder care screens (shown only if age >65)",1);GERI=true;
 f("sis","SIS: number of items missed (0–6)","num",{geri:1,hint:"Six-Item Screener total from RN. PACT: 2 or more = at risk for cognitive dysfunction"});
@@ -370,14 +375,16 @@ function render(){
  const outAll=out;out.splice(0,out.length,...out.filter(o=>!o.hidden));LAST=out;document.querySelectorAll(".geri").forEach(r=>r.style.display=elder()?"":"none");
  // markings
  F.forEach(x=>{if(!x.id)return;const r=document.getElementById("r_"+x.id),t=document.getElementById("t_"+x.id);const s=need[x.id];const empty=V[x.id]===undefined||V[x.id]===""||V[x.id]===false;
-  const hl=s&&empty&&x.type!=="chk";r.classList.toggle("need",!!hl);t.innerHTML=hl?[...s].map(n=>`<span class="tag">${n}</span>`).join(""):""});
+  const hl=s&&empty&&x.type!=="chk";r.classList.toggle("need",!!hl);t.innerHTML=""});
  {const kf=DASI.findIndex((_,i)=>yn('d'+i)===1);DASI.forEach((_,i)=>{const r=document.getElementById('r_d'+i);if(r)r.style.display=(kf>=0&&i>kf)?'none':''})}
  const nm=F.filter(x=>x.id&&need[x.id]&&(V[x.id]===undefined||V[x.id]==="")&&x.type!=="chk").length;
  document.getElementById("miss").textContent=nm?nm+" input"+(nm>1?"s":"")+" still needed to complete all scores":"All score inputs entered";
- document.getElementById("cards").innerHTML=out.map(o=>{
+ const ROWS=[["",["ASA","MICA","AUB-HAS2","DASI"]],["",["ACC/AHA"]],["Liver",["MELD 3.0","VOCAL-Penn"]],["Frailty and elder care",["CFS","SIS","MNA","Katz","Frailty screens"]],["Sleep apnea",["STOP-Bang"]],["Postoperative nausea and vomiting",["PONV"]]];
+ const cardHtml=o=>{
   const val=o.status==="none"?`<span class="big" style="color:#8a5a00">Incomplete</span>`:`<span class="big">${o.value}${o.unit?` <small>${o.unit}</small>`:""}</span>`+(o.chip?`<span class="chip ${o.chip[0]}">${o.chip[1]}</span>`:"");
   const m=o.nd.length?`<div class="missing"><b>Missing for ${o.short}:</b> ${o.nd.map(i=>F.find(x=>x.id===i).label.replace(/ \(.*\)$/,"")).join(", ")}</div>`:"";
-  return `<div class="card ${o.cls||''}"><div class="h"><b>${o.cls==='asa4'?"⚠ ":""}${o.title}</b><span>${o.cite}</span></div><div class="b">${o.dec?`<div class="dec"><b>Decision support only – not an ASA assignment.</b></div>`:""}${val}${m}${(o.notes||[]).map(n=>`<div class="note">${n}</div>`).join("")}${(o.flags||[]).map(n=>`<div class="flag">⚑ ${n}</div>`).join("")}${o.btnv?`<div style="margin-top:6px"><button onclick="setASA(${o.btnv})">Set entered ASA to ${o.btnv}</button></div>`:""}${o.detail?`<details><summary>Formula</summary>${o.detail}</details>`:""}</div></div>`}).join("")}
+  return `<div class="card ${o.cls||''}"><div class="h"><b>${o.cls==='asa4'?"⚠ ":""}${o.title}</b></div><div class="b"><div class="cite">${o.cite}</div>${o.dec?`<div class="dec"><b>Decision support only – not an ASA assignment.</b></div>`:""}${val}${m}${(o.notes||[]).map(n=>`<div class="note">${n}</div>`).join("")}${o.btnv?`<div style="margin-top:6px"><button onclick="setASA(${o.btnv})">Set entered ASA to ${o.btnv}</button></div>`:""}${o.detail?`<details><summary>Formula</summary>${o.detail}</details>`:""}</div></div>`};
+ document.getElementById("cards").innerHTML=ROWS.map(r=>{const cs=out.filter(o=>r[1].includes(o.short));if(!cs.length)return"";return(r[0]?`<div class="rowlabel">${r[0]}</div>`:"")+`<div class="crow">${cs.map(cardHtml).join("")}</div>`}).join("")}
 function copySummary(){
  const L=[];
  LAST.forEach(o=>{if(o.status!=="done")return;const n=o.short;let v=o.value,t=o.chip?o.chip[1]:"";
