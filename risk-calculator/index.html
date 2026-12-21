@@ -77,7 +77,7 @@ f("cvother","Other CV risk factor: diabetes, high cholesterol, family history of
 f("acute","Acute cardiac condition now: ACS, unstable arrhythmia, decompensated HF","sel",{opts:YN});
 f("valve","Severe valvular heart disease","sel",{opts:[["","—"],["0","None"],["s","Severe aortic or mitral stenosis"],["r","Severe regurgitation, no RV failure"],["rf","Severe regurgitation with RV failure"]]});f("phtn","Severe pulmonary hypertension (RVSP >60 mmHg)","sel",{opts:YN});f("conghd","Uncorrected congenital heart disease, or any congenital defect with a significant shunt","sel",{opts:YN});f("cva","Stroke or TIA within last 3 months","sel",{opts:YN});f("stent","Coronary stent or CABG","sel",{opts:[["","—"],["0","None"],["1","Stent/CABG more than 90 days ago"],["2","Cardiac stent within last 90 days"]]});f("cied","CIED present (pacemaker/ICD)","sel",{opts:YN});
 f("timesens","Is the procedure time-sensitive or urgent?","sel",{opts:YN,hint:"Yes: biomarkers and further testing may not be done. No: time allows biomarkers and cardiac evaluation"});
-f("bnp","BNP (pg/mL = ng/L)","num",{opt:1});f("ntbnp","NT-proBNP (ng/L)","num",{opt:1,hint:"Use BNP or NT-proBNP"});f("trop","hs-troponin (ng/L)","num",{opt:1,hint:"20 ng/L or higher is abnormal"});
+f("bm30","Biomarkers drawn within the last 30 days","sel",{opts:YN,opt:1});f("newsx","New cardiac symptoms since biomarkers were drawn","sel",{opts:YN,opt:1});f("bnp","BNP (pg/mL = ng/L)","num",{opt:1});f("ntbnp","NT-proBNP (ng/L)","num",{opt:1,hint:"Use BNP or NT-proBNP"});f("trop","hs-troponin (ng/L)","num",{opt:1,hint:"20 ng/L or higher is abnormal"});
 g("Labs");
 f("cr","Creatinine (mg/dL)","num");f("bili","Total bilirubin (mg/dL)","num");f("inr","INR","num");f("na","Sodium (mmol/L)","num");f("alb","Albumin (g/dL)","num");f("hco3","Serum bicarbonate (mmol/L)","num");f("hgb","Hemoglobin (g/dL)","num");f("plt","Platelets (×10⁹/L)","num");f("hba1c","HbA1c (%)","num",{opt:1});f("dialysis","Dialysis ≥2 times in past 7 days","sel",{opts:YN,opt:1,hint:"Blank is treated as No"});
 g("Liver");
@@ -248,7 +248,7 @@ function asaS(){
   if(ASA()&&ASA()<4)o.notes.push("<b>Entered ASA is "+ASA()+" but PACT criteria indicate ASA 4; update the charted ASA (and recalculate MICA).</b>");if(ASA()!==4)o.btnv=4;o.cls='asa4'}
  else{
   const e=ASA();
-  if(near.length>=2){o.value="Consider ASA 4";o.unit="";o.cls="asan";o.chip=["mid","Combination near thresholds"];o.notes.push("PACT: strongly consider ASA 4 when comorbidities nearly reach thresholds. Near-threshold: "+near.join("; ")+".");if(e)o.notes.push("Entered ASA "+e+" is accepted unless you decide otherwise.")}
+  if(near.length>=2){o.value="Consider ASA 4";o.unit="";o.cls="asan";o.btnv=4;o.chip=["mid","Combination near thresholds"];o.notes.push("PACT: strongly consider ASA 4 when comorbidities nearly reach thresholds. Near-threshold: "+near.join("; ")+".");if(e)o.notes.push("Entered ASA "+e+" is accepted unless you decide otherwise.")}
   else if(e){o.value="ASA "+e;o.unit="as entered";o.chip=["ok","No PACT ASA 4 trigger found"];if(near.length)o.notes.push("Near-threshold: "+near.join("; ")+".")}
   else{o.value="Enter ASA";o.unit="";o.chip=["na","No PACT ASA 4 trigger found"];if(near.length)o.notes.push("Near-threshold: "+near.join("; ")+".")}
  }
@@ -299,7 +299,10 @@ function acc(){
  step("<b>Step 6.</b> Procedure is not time-sensitive, so further testing could change management: biomarker assessment.");
  // Step 7 biomarkers
  const b=num("bnp"),nt=num("ntbnp"),tr=num("trop");
- if(b===null&&nt===null){o.missing=o.missing.concat(["bnp"]);step("<b>Step 7.</b> Obtain BNP or NT-proBNP (COR 2a); consider troponin (COR 2b). PACT: BNP and hs-troponin for elevated MACE with reduced functional capacity.");fin("Obtain BNP/NT-proBNP ± troponin",["mid","Biomarkers needed"]);return o}
+ if(b===null&&nt===null){o.missing=o.missing.concat(["bnp"]);step("<b>Step 7.</b> Obtain BNP or NT-proBNP (COR 2a); consider troponin (COR 2b). Biomarkers must be drawn within 30 days of surgery with no new symptoms. PACT: BNP and hs-troponin for elevated MACE with reduced functional capacity.");fin("Obtain BNP/NT-proBNP ± troponin",["mid","Biomarkers needed"]);return o}
+ const bmMiss=["bm30","newsx"].filter(i=>V[i]===undefined||V[i]==="");
+ if(bmMiss.length){o.missing=o.missing.concat(bmMiss);step("<b>Step 7.</b> Biomarkers entered: confirm they were drawn within the last 30 days and that there are no new symptoms since.");fin("Confirm biomarker timing and symptoms",["na","Step 7 incomplete"]);return o}
+ if(yn("bm30")!==1||yn("newsx")===1){step("<b>Step 7.</b> Biomarkers are not usable: "+(yn("bm30")!==1?"drawn more than 30 days ago":"new symptoms since the draw")+". Repeat BNP/NT-proBNP ± troponin (COR 2a / 2b).");fin("Repeat biomarkers",["mid","Biomarkers outdated or symptoms changed"]);return o}
  const abn=(b!==null&&b>=300)||(nt!==null&&nt>=300)||(tr!==null&&tr>=20);
  step("<b>Step 7.</b> Biomarkers: "+[b!==null?"BNP "+b:"",nt!==null?"NT-proBNP "+nt:"",tr!==null?"hs-troponin "+tr:"troponin not entered"].filter(x=>x).join(", ")+". "+(abn?"Abnormal (UAB/PACT: BNP ≥300 pg/mL, NT-proBNP ≥300 ng/L, or hs-troponin ≥20 ng/L).":"Normal."));
  if(!abn){fin("Proceed to surgery",["ok","Normal biomarkers"]);return o}
