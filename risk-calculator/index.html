@@ -71,7 +71,7 @@ f("asa","ASA class (clinician-assigned)","sel",{opts:[["","—"],["1","1"],["2",
 f("adl","Functional status (ADLs)","sel",{opts:[["","—"],["0","Independent"],["0.65","Partially dependent"],["1.03","Totally dependent"]],hint:"PACT: dependent on walker or wheelchair = partially dependent"});
 f("cfs","Clinical Frailty Scale","sel",{opts:CFSL.map((t,i)=>[i?String(i):"",i?t:"—"])});
 g("Cardiac");
-f("heartdz","History of heart disease (CAD, HF, valvular, arrhythmia)","sel",{opts:YN});f("sx","Dyspnea, angina or syncope symptoms","sel",{opts:YN});f("lvef","Most recent LVEF (%)","num");f("noecho","No previous echo","sel",{opts:YN,opt:1});
+f("heartdz","History of heart disease (CAD, HF, valvular, arrhythmia)","sel",{opts:YN});f("sx","Dyspnea, angina or syncope symptoms","sel",{opts:YN});f("hasecho","Previous echocardiogram on file","sel",{opts:YN});f("echo12","Echo done within the last 12 months","sel",{opts:YN,echo:1});f("lvef","Most recent LVEF (%)","num",{echo:1});
 g("Cardiac history");
 f("cvother","Other CV risk factor: diabetes, high cholesterol, family history of premature CAD","sel",{opts:YN,opt:1});
 f("acute","Acute cardiac condition now: ACS, unstable arrhythmia, decompensated HF","sel",{opts:YN});
@@ -102,7 +102,7 @@ const V={};
 // ---------- helpers
 const num=id=>{const x=parseFloat(V[id]);return isNaN(x)?null:x};
 // Blank yes/no and "not measured" fields are assumed No / not measured; only core data blocks a score.
-const DEF=new Set(["heartdz","sx","emergent","acute","valve","phtn","conghd","cva","stent","cied","timesens","bm30","newsx","dialysis","cirrhosis","htn","snore","tired","apnea","nonsmoker","ponvhx","opioid","masld","cvother","noecho","hgb","neck","adl","cr","hba1c","lvef"].concat(Array.from({length:12},(_,i)=>"d"+i)));
+const DEF=new Set(["heartdz","sx","emergent","acute","valve","phtn","conghd","cva","stent","cied","timesens","bm30","newsx","dialysis","cirrhosis","htn","snore","tired","apnea","nonsmoker","ponvhx","opioid","masld","cvother","hasecho","echo12","hgb","neck","adl","cr","hba1c","lvef"].concat(Array.from({length:12},(_,i)=>"d"+i)));
 const raw=id=>V[id]===undefined||V[id]===""||V[id]===false;
 const isBlank=id=>raw(id)&&!DEF.has(id);
 const yn=id=>V[id]==="1"?1:V[id]==="0"?0:(DEF.has(id)&&raw(id)?0:null);
@@ -238,7 +238,7 @@ function ponv(){
 function asaS(){
  const o={title:"ASA check (entered ASA accepted; flags ASA 4)",cite:"PACT ASA/DASI/METS/MACE Clarification v2.0 and Rapid prompt. The clinician assigns the ASA class.",need:[],notes:[],flags:[],dec:1};
  const why=[],near=[],ms=[];
- const lv=num("lvef");if(lv===null){}else if(lv<30)why.push("LVEF "+lv+"% (<30%): ASA 4 per PACT");else if(lv<40)near.push("LVEF "+lv+"%");
+ const lv=yn("hasecho")===1?num("lvef"):null;if(lv===null){}else if(lv<30)why.push("LVEF "+lv+"% (<30%): ASA 4 per PACT");else if(lv<40)near.push("LVEF "+lv+"%");
  if(!V.cfs){}else{const c=+V.cfs;if(c>=5)why.push("Clinical Frailty Scale "+c+" (≥5)");else if(c==4)near.push("CFS 4")}
  const hb=num("hba1c");if(hb!==null){if(hb>12)why.push("HbA1c "+hb+"% (>12)");else if(hb>=10)near.push("HbA1c "+hb+"%")}
  if(yn("cirrhosis")){const m=meldCore();if(m.missing.length){m.missing.forEach(i=>ms.push(i))}else if(m.mn>15)why.push("Cirrhosis with MELD-Na "+m.mn+" (>15)");else if(m.mn>=12)near.push("MELD-Na "+m.mn)}
@@ -250,7 +250,7 @@ function asaS(){
  A4.forEach((t,i)=>{if(V["a"+i]&&i!==A4OSA)why.push(t)});
  o.missing=[...new Set(ms)];
  o.status="done";
- if(yn("noecho")===1&&lv===null)o.notes.push("No previous echo: LVEF not available, so the LVEF <30% criterion could not be assessed.");
+ if(lv===null)o.notes.push("No LVEF available (no previous echo or LVEF not entered): the LVEF <30% criterion was not assessed.");else if(yn("echo12")!==1)o.notes.push("Most recent echo is older than 12 months.");
  if(why.length){o.value="ASA 4";o.unit="indicated";o.chip=["warn",ASA()===4?"Entered ASA 4 agrees":ASA()?"Entered ASA "+ASA()+" should be 4":"PACT ASA 4 criteria met"];o.notes.push("Reasons: "+why.join("; ")+".");o.notes.push("Suggested justification: \"ASA 4 due to severe systemic disease with limited physiologic reserve ("+why.slice(0,3).join(", ")+").\"");
   if(lv!==null&&lv<30)o.notes.push("Flag: charted ASA and MICA (which uses ASA class) need updating if charted below 4.");
   if(ASA()&&ASA()<4)o.notes.push("<b>Entered ASA is "+ASA()+" but PACT criteria indicate ASA 4; update the charted ASA (and recalculate MICA).</b>");if(ASA()!==4)o.btnv=4;o.cls='asa4'}
@@ -290,7 +290,9 @@ function acc(){
  if(!modPresent){}
  let calcElev=null;
  if(modPresent){
-  step("<b>Step 4.</b> Risk modifier present ("+mods.join(", ")+"): consider team-based consultation on timing and perioperative diagnostic testing and management. 12-lead ECG reasonable with established CVD or symptoms (COR 2a). Echocardiography for suspected moderate/severe valve stenosis or regurgitation, new dyspnea, or suspected new/worsening ventricular dysfunction (COR 1/2a). Consider GDMT initiation for long-term risk reduction."+(yn("noecho")===1?" No previous echo on file: obtain echocardiography if indicated.":""));
+  const echoOk=yn("hasecho")===1&&yn("echo12")===1;
+  step("<b>Step 4.</b> Risk modifier present ("+mods.join(", ")+"): consider team-based consultation on timing and perioperative diagnostic testing and management. 12-lead ECG reasonable with established CVD or symptoms (COR 2a). Echocardiography for suspected moderate/severe valve stenosis or regurgitation, new dyspnea, or suspected new/worsening ventricular dysfunction (COR 1/2a). Consider GDMT initiation for long-term risk reduction.");
+  step(echoOk?"<b>Echo:</b> current echo on file (within 12 months)"+(num("lvef")!==null?", LVEF "+num("lvef")+"%":"")+".":"<b>Echo required:</b> a patient with a risk modifier needs an echocardiogram within the last 12 months. "+(yn("hasecho")===1?"The most recent echo is older than 12 months: obtain an updated echo.":"No previous echo: obtain an echocardiogram."));
  }else{
   const m=mica(),a=aub();const mHi=m.status==="done"&&parseFloat(m.value)>=1,aHi=a.status==="done"&&a.chip[0]==="warn";
   if(mHi||aHi){calcElev=true;step("<b>Step 4.</b> No risk modifiers; calculated risk elevated ("+(mHi?"MICA "+m.value+"%":"")+(mHi&&aHi?", ":"")+(aHi?"AUB-HAS2 "+a.value:"")+"). Consider 12-lead ECG in asymptomatic patients without established CVD (COR 2b). Consider GDMT initiation.")}
@@ -363,7 +365,7 @@ function buildInputs(){
   if(x.type==="num")c=`<input type="number" step="any" id="${x.id}" oninput="upd('${x.id}',this.value)">`;
   else if(x.type==="sel")c=`<select id="${x.id}" onchange="upd('${x.id}',this.value)">${x.opts.map(o=>`<option value="${o[0]}">${o[1]}</option>`).join("")}</select>`;
   else c=`<input type="checkbox" id="${x.id}" onchange="upd('${x.id}',this.checked)">`;
-  h+=`<tr id="r_${x.id}"${x.geri?' class="geri"':x.cirr?' class="cirr"':""}><td class="l"><span id="lb_${x.id}">${x.label}</span>${x.hint?`<small>${x.hint}</small>`:""}<span class="tags" id="t_${x.id}"></span></td><td>${c}</td></tr>`});
+  h+=`<tr id="r_${x.id}"${x.geri?' class="geri"':x.cirr?' class="cirr"':x.echo?' class="echo"':""}><td class="l"><span id="lb_${x.id}">${x.label}</span>${x.hint?`<small>${x.hint}</small>`:""}<span class="tags" id="t_${x.id}"></span></td><td>${c}</td></tr>`});
  t.innerHTML=h}
 const U={L:'cm',W:'kg'};
 function toCanon(id,val){if(val===""||isNaN(parseFloat(val)))return val;const x=parseFloat(val);if((id==="height"||id==="neck")&&U.L==="in")return String(x*2.54);if(id==="weight"&&U.W==="lb")return String(x*0.45359237);return val}
@@ -383,7 +385,7 @@ function render(){
   if(n==="DASI"&&nd.length)nd=o.missing;
   o.nd=nd;if(nd.length&&!(o.status==="done"&&n!=="STOP-Bang"&&n!=="DASI"))addNeed(n,nd);else if(nd.length&&o.status!=="done")addNeed(n,nd);
   return o});
- const outAll=out;out.splice(0,out.length,...out.filter(o=>!o.hidden));LAST=out;document.querySelectorAll(".geri").forEach(r=>r.style.display=elder()?"":"none");document.querySelectorAll(".cirr").forEach(r=>r.style.display=yn("cirrhosis")===1?"":"none");
+ const outAll=out;out.splice(0,out.length,...out.filter(o=>!o.hidden));LAST=out;document.querySelectorAll(".geri").forEach(r=>r.style.display=elder()?"":"none");document.querySelectorAll(".echo").forEach(r=>r.style.display=yn("hasecho")===1?"":"none");document.querySelectorAll(".cirr").forEach(r=>r.style.display=yn("cirrhosis")===1?"":"none");
  // markings
  F.forEach(x=>{if(!x.id)return;const r=document.getElementById("r_"+x.id),t=document.getElementById("t_"+x.id);const s=need[x.id];const empty=isBlank(x.id);
   const hl=s&&empty&&x.type!=="chk";r.classList.toggle("need",!!hl);t.innerHTML=""});
