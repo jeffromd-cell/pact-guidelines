@@ -214,7 +214,7 @@ function ponv(){
  if(p>=2)o.notes.push("PACT: document PONV on problem list; scopolamine patch; aprepitant per Risk Optimization.");
  return o}
 function asaS(){
- const o={title:"ASA suggestion (decision support only)",cite:"PACT ASA/DASI/METS/MACE Clarification v2.0 and Rapid prompt. The clinician assigns the ASA class.",need:["lvef","cfs","hba1c","cirrhosis"],notes:[],flags:[],dec:1};
+ const o={title:"ASA check (entered ASA accepted; flags ASA 4)",cite:"PACT ASA/DASI/METS/MACE Clarification v2.0 and Rapid prompt. The clinician assigns the ASA class.",need:["lvef","cfs","hba1c","cirrhosis"],notes:[],flags:[],dec:1};
  const why=[],near=[],ms=[];
  const lv=num("lvef");if(lv===null)ms.push("lvef");else if(lv<30)why.push("LVEF "+lv+"% (<30%): ASA 4 per PACT");else if(lv<40)near.push("LVEF "+lv+"%");
  if(!V.cfs)ms.push("cfs");else{const c=+V.cfs;if(c>=5)why.push("Clinical Frailty Scale "+c+" (≥5)");else if(c==4)near.push("CFS 4")}
@@ -228,11 +228,15 @@ function asaS(){
  A4.forEach((t,i)=>{if(V["a"+i]&&i!==A4OSA)why.push(t)});
  o.missing=[...new Set(ms)];
  o.status="done";
- if(why.length){o.value="ASA 4";o.unit="suggested";o.chip=["warn","PACT ASA 4 criteria met"];o.notes.push("Reasons: "+why.join("; ")+".");o.notes.push("Suggested justification: \"ASA 4 due to severe systemic disease with limited physiologic reserve ("+why.slice(0,3).join(", ")+").\"");
+ if(why.length){o.value="ASA 4";o.unit="indicated";o.chip=["warn",ASA()===4?"Entered ASA 4 agrees":ASA()?"Entered ASA "+ASA()+" should be 4":"PACT ASA 4 criteria met"];o.notes.push("Reasons: "+why.join("; ")+".");o.notes.push("Suggested justification: \"ASA 4 due to severe systemic disease with limited physiologic reserve ("+why.slice(0,3).join(", ")+").\"");
   if(lv!==null&&lv<30)o.notes.push("Flag: charted ASA and MICA (which uses ASA class) need updating if charted below 4.");
-  if(ASA()&&ASA()<4)o.notes.push("Entered ASA is "+ASA()+": differs from suggestion.");o.btn=1;o.cls='asa4'}
- else if(near.length>=2){o.value="Consider ASA 4";o.unit="";o.cls="asan";o.chip=["mid","Combination near thresholds"];o.notes.push("PACT: strongly consider ASA 4 when comorbidities nearly reach thresholds. Near-threshold: "+near.join("; ")+".")}
- else{o.value="No ASA 4 trigger";o.unit="";o.chip=["na","ASA 1–3 by clinical judgment"];if(near.length)o.notes.push("Near-threshold: "+near.join("; ")+".");o.notes.push("Based only on the PACT ASA 4 criteria entered here; this page cannot distinguish ASA 1, 2 and 3.")}
+  if(ASA()&&ASA()<4)o.notes.push("<b>Entered ASA is "+ASA()+" but PACT criteria indicate ASA 4; update the charted ASA (and recalculate MICA).</b>");if(ASA()!==4)o.btnv=4;o.cls='asa4'}
+ else{
+  const e=ASA();
+  if(near.length>=2){o.value="Consider ASA 4";o.unit="";o.cls="asan";o.chip=["mid","Combination near thresholds"];o.notes.push("PACT: strongly consider ASA 4 when comorbidities nearly reach thresholds. Near-threshold: "+near.join("; ")+".");if(e)o.notes.push("Entered ASA "+e+" is accepted unless you decide otherwise.")}
+  else if(e){o.value="ASA "+e;o.unit="as entered";o.chip=["ok","No PACT ASA 4 trigger found"];if(near.length)o.notes.push("Near-threshold: "+near.join("; ")+".")}
+  else{o.value="Enter ASA";o.unit="";o.chip=["na","No PACT ASA 4 trigger found"];if(near.length)o.notes.push("Near-threshold: "+near.join("; ")+".")}
+ }
  ["valve","phtn","cva","stent"].forEach(i=>{if(V[i]===undefined||V[i]==="")ms.push(i)});o.missing=[...new Set(ms)];
  const un=A4.filter((t,i)=>!V["a"+i]).length;o.notes.push(un+" of "+A4.length+" checklist criteria are unchecked (unchecked is treated as not present). Review them before relying on this.");
  o.flags.push("This is not an ASA assignment. ASA is independent of functional capacity and anesthesia type.");
@@ -307,7 +311,7 @@ function setUnits(){U.L=document.getElementById("uL").value;U.W=document.getElem
   if(c===null){continue}let d=c;if(id==="weight"&&U.W==="lb")d=c/0.45359237;if(id!=="weight"&&U.L==="in")d=c/2.54;e.value=String(Math.round(d*10)/10)}
  render()}
 function upd(id,val){V[id]=toCanon(id,val);if((id==="height"||id==="weight")&&num("height")&&num("weight")){const b=num("weight")/Math.pow(num("height")/100,2);V.bmi=b.toFixed(1);document.getElementById("bmi").value=V.bmi}render()}
-function setASA(){V.asa="4";document.getElementById("asa").value="4";render()}
+function setASA(n){V.asa=String(n);document.getElementById("asa").value=String(n);render()}
 function clearAll(){for(const k in V)delete V[k];document.querySelectorAll("#inp input").forEach(e=>e.type==="checkbox"?e.checked=false:e.value="");document.querySelectorAll("#inp select").forEach(e=>e.value="");render()}
 let LAST=[];
 function render(){
@@ -327,7 +331,7 @@ function render(){
  document.getElementById("cards").innerHTML=out.map(o=>{
   const val=o.status==="none"?`<span class="big" style="color:#8a5a00">Incomplete</span>`:`<span class="big">${o.value}${o.unit?` <small>${o.unit}</small>`:""}</span>`+(o.chip?`<span class="chip ${o.chip[0]}">${o.chip[1]}</span>`:"");
   const m=o.nd.length?`<div class="missing"><b>Missing for ${o.short}:</b> ${o.nd.map(i=>F.find(x=>x.id===i).label.replace(/ \(.*\)$/,"")).join(", ")}</div>`:"";
-  return `<div class="card ${o.cls||''}"><div class="h"><b>${o.cls==='asa4'?"⚠ ":""}${o.title}</b><span>${o.cite}</span></div><div class="b">${o.dec?`<div class="dec"><b>Decision support only – not an ASA assignment.</b></div>`:""}${val}${m}${(o.notes||[]).map(n=>`<div class="note">${n}</div>`).join("")}${(o.flags||[]).map(n=>`<div class="flag">⚑ ${n}</div>`).join("")}${o.btn?`<div style="margin-top:6px"><button onclick="setASA()">Set entered ASA to 4</button></div>`:""}${o.detail?`<details><summary>Formula</summary>${o.detail}</details>`:""}</div></div>`}).join("")}
+  return `<div class="card ${o.cls||''}"><div class="h"><b>${o.cls==='asa4'?"⚠ ":""}${o.title}</b><span>${o.cite}</span></div><div class="b">${o.dec?`<div class="dec"><b>Decision support only – not an ASA assignment.</b></div>`:""}${val}${m}${(o.notes||[]).map(n=>`<div class="note">${n}</div>`).join("")}${(o.flags||[]).map(n=>`<div class="flag">⚑ ${n}</div>`).join("")}${o.btnv?`<div style="margin-top:6px"><button onclick="setASA(${o.btnv})">Set entered ASA to ${o.btnv}</button></div>`:""}${o.detail?`<details><summary>Formula</summary>${o.detail}</details>`:""}</div></div>`}).join("")}
 function copySummary(){
  const L=["PACT risk summary (calculator output; verify before charting)"];
  LAST.forEach(o=>{L.push(o.title+": "+(o.status==="none"?"incomplete (missing "+o.nd.map(i=>F.find(x=>x.id===i).label.replace(/ \(.*\)$/,"")).join(", ")+")":o.value+(o.unit?" "+o.unit:"")+(o.chip?" – "+o.chip[1]:"")))});
