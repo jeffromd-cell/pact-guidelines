@@ -46,7 +46,7 @@ a{color:#1b5aa8}ul{margin:4px 0 4px 18px;padding:0}
 <b>Sources.</b> ASA: PACT "ASA DASI METS MACE Clarification" v2.0 (11/13/2025) and Patient Severity and Surgical Location Guidelines v7.5; thresholds from the PACT Rapid prompt and Risk Optimization v6.2. MICA: Gupta PK et al., Circulation 2011;124:381-7. AUB-HAS2: Dakik HA et al., J Am Coll Cardiol 2019;73:3067-78. DASI: Hlatky MA et al., Am J Cardiol 1989;64:651-4. MELD 3.0: Kim WR et al., Gastroenterology 2021;161:1887-95. MELD-Na: UNOS/OPTN 2016 formula. VOCAL-Penn: Mahmud N et al., Hepatology 2021;73:204-18. CFS: Rockwood K et al., CMAJ 2005;173:489-95. STOP-Bang: Chung F et al., Anesthesiology 2008;108:812-21; bicarbonate: Chung F et al., Chest 2013;143:1284-93. PONV: Apfel CC et al., Anesthesiology 1999;91:693-700.
 </footer>
 <script>
-const VPC=[["","—"],["lap","Abdominal – laparoscopic (reference)"],["open","Abdominal – open"],["wall","Abdominal wall (hernia repair)"],["vasc","Vascular"],["ortho","Major orthopedic"],["chest","Chest / cardiac"]];
+const VPC=[["","—"],["lap","Abdominal – laparoscopic (reference)"],["open","Abdominal – open"],["wall","Abdominal wall (hernia repair)"],["vasc","Vascular"],["ortho","Major orthopedic"],["chest","Chest / cardiac"],["other","Other / not listed (outside the model)"]];
 const YN=[["","—"],["1","Yes"],["0","No"]];
 const PROCS=[["","—"],["hernia","Hernia (reference)",0],["anorectal","Anorectal",-0.16],["aortic","Aortic",1.6],["bariatric","Bariatric",-0.25],["brain","Brain",1.4],["breast","Breast",-1.61],["cardiac","Cardiac",1.01],["ent","ENT (excl. thyroid/parathyroid)",0.71],["foregut","Foregut / hepato-pancreato-biliary",1.39],["gb","Gallbladder, appendix, adrenal, spleen",0.59],["intest","Intestinal (below duodenum)",1.14],["neck","Neck (thyroid/parathyroid)",0.18],["ob","Obstetric / gynecologic",0.76],["ortho","Orthopedic",0.8],["abdother","Abdomen, other",1.13],["pvasc","Peripheral vascular (non-aortic, non-vein)",0.86],["skin","Skin",0.54],["spine","Spine",0.21],["thor","Thoracic (non-esophageal, non-cardiac)",0.4],["vein","Vein",-1.09],["uro","Urology",-0.26]];
 const CFSL=["","1 Very fit","2 Fit","3 Managing well","4 Living with very mild frailty","5 Mildly frail","6 Moderately frail","7 Severely frail","8 Very severely frail","9 Terminally ill"];
@@ -59,7 +59,7 @@ g("Demographics / body");
 f("age","Age (years)","num");f("sex","Sex","sel",{opts:[["","—"],["M","Male"],["F","Female"]]});
 f("height","Height (cm)","num",{opt:1});f("weight","Weight (kg)","num",{opt:1});f("bmi","BMI (kg/m²)","num",{hint:"Auto-fills from height and weight, or enter directly"});f("neck","Neck circumference (cm)","num",{hint:"STOP-Bang: >40 cm (about 16 in) = 1 point"});
 g("Surgery");
-f("proc","Procedure category (MICA)","sel",{opts:PROCS.map(p=>[p[0],p[1]])});f("vpcat","Surgery category (VOCAL-Penn, cirrhosis only)","sel",{opts:VPC,opt:1});f("emergent","Emergent / urgent surgery","sel",{opts:YN});
+f("proc","Procedure category (MICA)","sel",{opts:PROCS.map(p=>[p[0],p[1]])});f("vpcat","Surgery category (VOCAL-Penn, cirrhosis only)","sel",{opts:VPC,opt:1,hint:"Model categories. Abdominal: cholecystectomy, colectomy, appendectomy, laparotomy, pancreatectomy. Abdominal wall: inguinal/umbilical/ventral hernia. Vascular: aortic repair, bypass, endarterectomy. Major ortho: TKA, THA, amputation, femoral neck fracture. Chest/cardiac: lobectomy, CABG, valve. Not listed (e.g., ENT, urology, gyn, spine, breast, skin): pick Other."});f("emergent","Emergent / urgent surgery","sel",{opts:YN});
 g("Status / ASA");
 f("asa","ASA class (clinician-assigned)","sel",{opts:[["","—"],["1","1"],["2","2"],["3","3"],["4","4"],["5","5"]],hint:"Entered by clinician; used by MICA and VOCAL-Penn"});
 f("adl","Functional status (ADLs)","sel",{opts:[["","—"],["0","Independent"],["0.65","Partially dependent"],["1.03","Totally dependent"]],hint:"PACT: dependent on walker or wheelchair = partially dependent"});
@@ -175,6 +175,7 @@ function vocal(){
   const pc=x=>(100*x).toFixed(1)+"%";
   o.status="done";o.value=pc(r.d30);o.unit="30-day mortality";o.chip=["na","90-day "+pc(r.d90)+" · 180-day "+pc(r.d180)];
   o.notes.push("90-day mortality "+pc(r.d90)+"; 180-day mortality "+pc(r.d180)+"; 90-day decompensation "+pc(r.decomp)+".");
+  if(V.vpcat==="other")o.notes.push("<b>Surgery is outside the VOCAL-Penn categories.</b> The result uses the model's reference category (laparoscopic abdominal), so it is an extrapolation and may under- or over-estimate risk. Use clinical judgment.");
   if(yn("cirrhosis")!==1)o.notes.push("Valid only in cirrhosis; Cirrhosis is not marked Yes.");
   if(!["2","3","4"].includes(V.asa))o.notes.push("Calculator was built for ASA 2–4; ASA "+V.asa+" is extrapolated.");
   const a=num("age"),al=num("alb"),bi=num("bili"),pl=num("plt");
@@ -189,27 +190,29 @@ function cfs(){
  const c=+V.cfs;o.status="done";o.value=c;o.unit="/ 9";o.chip=c>=5?["warn","Frail (≥5)"]:c==4?["mid","At risk for frailty (4)"]:["ok","Not frail (<4)"];
  o.notes.push(CFSL[c]);if(c>=5)o.notes.push("PACT: CFS ≥5 → ASA 4.");return o}
 function stop(){
- const ids=["snore","tired","apnea","htn","bmi","age","neck","sex"];const o={title:"STOP-Bang + serum bicarbonate",cite:"Chung 2008; bicarbonate Chung 2013. PACT Risk Optimization: positive if score >4; additional risk if bicarbonate >28.",need:ids.concat(["hco3"]),notes:[],flags:[]};
+ const ids=["snore","tired","apnea","htn","bmi","age","neck","sex"];const o={title:"STOP-Bang + serum bicarbonate",cite:"Chung 2008; bicarbonate Chung 2013. PACT rule: at risk if score ≥5, or score 4 with bicarbonate ≥28.",need:ids.concat(["hco3"]),notes:[],flags:[]};
  o.missing=ids.filter(i=>V[i]===undefined||V[i]==="");let p=0;
  ["snore","tired","apnea","htn"].forEach(i=>{if(yn(i))p++});
  if(num("bmi")!==null&&num("bmi")>35)p++;if(num("age")!==null&&num("age")>50)p++;if(num("neck")!==null&&num("neck")>40)p++;if(V.sex==="M")p++;
  o.value=p;o.unit="/ 8";
- const hc=num("hco3");const bic=hc===null?null:hc>28;
- if(!o.missing.length){o.status="done";o.chip=p>=5?["warn","High risk (≥5)"]:p>=3?["mid","Intermediate (3–4)"]:["ok","Low (0–2)"]}
- else if(p>=5){o.status="done";o.chip=["warn","High risk (≥5) already"]}
+ const hc=num("hco3");const bic=hc===null?null:hc>=28;
+ if(!o.missing.length){o.status="done";
+  if(p>=5||(p===4&&bic))o.chip=["warn","At risk for sleep apnea"];
+  else if(p===4&&bic===null)o.chip=["mid","Score 4: enter bicarbonate (≥28 = at risk)"];
+  else o.chip=["ok","Not at risk for sleep apnea"]}
+ else if(p>=5){o.status="done";o.chip=["warn","At risk for sleep apnea"]}
  else{o.status="partial";o.chip=["na","Incomplete: at least "+p+" so far"]}
  if(hc===null){o.missingBic=1;o.notes.push("Bicarbonate not entered: PACT additional-risk flag cannot be assessed.")}
- else o.notes.push("Bicarbonate "+hc+" mmol/L: "+(bic?"ABOVE 28, additional OSA risk per PACT.":"not above 28."));
- if(bic&&p>=3)o.notes.push("STOP-Bang ≥3 with elevated bicarbonate increases pretest probability of OSA (Chung 2013).");
- if(p>=5||(bic&&p>=3))o.notes.push("PACT: communicate to surgery for monitored oxygen telemetry bed; multimodal pain meds, avoid gabapentin; naloxone prescription.");
- o.flags.push("Bicarbonate is shown as a separate flag, not added to the 0–8 total (no validated combined score). PACT text says >28; Chung 2013 used ≥28, so a value of exactly 28 is not flagged here.");
+ else o.notes.push("Bicarbonate "+hc+" mmol/L: "+(bic?"28 or higher, additional OSA risk.":"below 28."));
+  if(p>=5||(p===4&&bic))o.notes.push("PACT: communicate to surgery for monitored oxygen telemetry bed; multimodal pain meds, avoid gabapentin; naloxone prescription.");
+ o.flags.push("Bicarbonate is shown as a separate flag, not added to the 0–8 total (no validated combined score). Rule used (per Jeff): STOP-Bang 5 or higher, or STOP-Bang 4 with bicarbonate 28 or higher = at risk for sleep apnea.");
  return o}
 function ponv(){
  const ids=["sex","nonsmoker","ponvhx","opioid"];const o={title:"PONV risk (Apfel simplified)",cite:"Apfel 1999. PACT: ≥2 factors → PONV prophylaxis plan.",need:ids,notes:[],flags:[]};
  o.missing=ids.filter(i=>V[i]===undefined||V[i]==="");let p=0;if(V.sex==="F")p++;["nonsmoker","ponvhx","opioid"].forEach(i=>{if(yn(i))p++});
  o.value=p;o.unit="/ 4";const R=[10,21,39,61,79];
- if(!o.missing.length){o.status="done";o.chip=p>=2?["warn","≥2 factors (PACT: treat)"]:["ok","<2 factors"];o.notes.push("Estimated PONV risk about "+R[p]+"% (0:10, 1:21, 2:39, 3:61, 4:79).")}
- else if(p>=2){o.status="done";o.chip=["warn","≥2 factors already"];o.notes.push("Risk at least "+R[p]+"%.")}
+ if(!o.missing.length){o.status="done";o.chip=p>=2?["warn","At risk for postoperative nausea and vomiting"]:["ok","Not at risk for PONV"];o.notes.push("Estimated PONV risk about "+R[p]+"% (0:10, 1:21, 2:39, 3:61, 4:79).")}
+ else if(p>=2){o.status="done";o.chip=["warn","At risk for postoperative nausea and vomiting"];o.notes.push("Risk at least "+R[p]+"%.")}
  else{o.status="partial";o.chip=["na","Incomplete: "+p+" so far"]}
  if(p>=2)o.notes.push("PACT: document PONV on problem list; scopolamine patch; aprepitant per Risk Optimization.");
  return o}
@@ -333,8 +336,15 @@ function render(){
   const m=o.nd.length?`<div class="missing"><b>Missing for ${o.short}:</b> ${o.nd.map(i=>F.find(x=>x.id===i).label.replace(/ \(.*\)$/,"")).join(", ")}</div>`:"";
   return `<div class="card ${o.cls||''}"><div class="h"><b>${o.cls==='asa4'?"⚠ ":""}${o.title}</b><span>${o.cite}</span></div><div class="b">${o.dec?`<div class="dec"><b>Decision support only – not an ASA assignment.</b></div>`:""}${val}${m}${(o.notes||[]).map(n=>`<div class="note">${n}</div>`).join("")}${(o.flags||[]).map(n=>`<div class="flag">⚑ ${n}</div>`).join("")}${o.btnv?`<div style="margin-top:6px"><button onclick="setASA(${o.btnv})">Set entered ASA to ${o.btnv}</button></div>`:""}${o.detail?`<details><summary>Formula</summary>${o.detail}</details>`:""}</div></div>`}).join("")}
 function copySummary(){
- const L=["PACT risk summary (calculator output; verify before charting)"];
- LAST.forEach(o=>{L.push(o.title+": "+(o.status==="none"?"incomplete (missing "+o.nd.map(i=>F.find(x=>x.id===i).label.replace(/ \(.*\)$/,"")).join(", ")+")":o.value+(o.unit?" "+o.unit:"")+(o.chip?" – "+o.chip[1]:"")))});
+ const L=[];
+ LAST.forEach(o=>{if(o.status!=="done")return;const n=o.short;let v=o.value,t=o.chip?o.chip[1]:"";
+  if(n==="MICA")v=v+"%";
+  else if(n==="VOCAL-Penn"){L.push("VOCAL-Penn: "+o.value+" 30-day mortality ("+t.replace(" · ",", ")+")");return}
+  else if(n==="MELD 3.0"){L.push("MELD 3.0: "+v+" ("+t+")");return}
+  else if(n==="DASI")v=v+" ("+((0.43*parseFloat(v)+9.6)/3.5).toFixed(1)+" METs)";
+  else if(n==="PONV")v=v+"/4";else if(n==="STOP-Bang"){v=v+"/8";if(num("hco3")>=28)t+="; bicarbonate "+num("hco3")+" (≥28)"}else if(n==="AUB-HAS2")v=v+"/5";else if(n==="CFS")v=v+"/9";
+  else if(n==="ASA")v=v.replace("ASA ","");
+  L.push(n+": "+v+(t?" – "+t:""))});
  navigator.clipboard.writeText(L.join("\n")).then(()=>{const c=document.getElementById("copied");c.textContent="Copied";setTimeout(()=>c.textContent="",1500)}).catch(()=>{})}
 buildInputs();render();
 </script>
