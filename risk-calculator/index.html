@@ -130,6 +130,7 @@ function aub(){
  o.missing=ids.filter(i=>isBlank(i));
  let pts=0;if(yn("heartdz"))pts++;if(num("age")!==null&&num("age")>=75)pts++;if(num("hgb")!==null&&num("hgb")<12)pts++;if(yn("sx"))pts++;if(yn("emergent"))pts++;
  o.value=pts;o.unit="/ 5";
+ {const f=[];if(yn("heartdz"))f.push("heart disease history");if(num("age")!==null&&num("age")>=75)f.push("age "+num("age")+" (≥75)");if(num("hgb")!==null&&num("hgb")<12)f.push("hemoglobin "+num("hgb")+" (<12)");if(yn("sx"))f.push("dyspnea/angina/syncope");if(yn("emergent"))f.push("emergent/urgent surgery");o.notes.push(f.length?"Points from: "+f.join(", ")+".":"No points scored.")}
  if(!o.missing.length){o.status="done";o.chip=pts>=2?["warn","Elevated (≥2)"]:["ok","Low (<2)"]}
  else if(pts>=2){o.status="done";o.chip=["warn","Elevated (≥2) already, remaining inputs cannot lower it"]}
  else{o.status="partial";o.chip=["na","Incomplete: at least "+pts+" so far"]}
