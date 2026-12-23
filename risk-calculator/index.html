@@ -44,7 +44,7 @@ a{color:#1b5aa8}ul{margin:4px 0 4px 18px;padding:0}
 <p>Enter each data element once; every score that needs it updates live. Decision support only: verify against source calculators and clinical judgment. Blank yes/no and optional fields are treated as No or not measured; a score asks for an input only when it cannot be calculated without it. Nothing is stored or transmitted; refreshing the page clears all entries. Do not rely on this page for charting without verification.</p></header>
 <div class="bar"><span id="miss"></span><button onclick="copySummary()" class="p">Copy score summary</button><button onclick="clearAll()">Clear all</button><span id="copied"></span></div>
 <main>
-<div id="left"><div class="panel"><h2>Inputs (amber = needed by at least one incomplete score)</h2><table id="inp"></table></div></div>
+<div id="left"><div class="panel" id="dictpanel"><h2>Dictation box</h2><textarea id="dict" rows="5" style="width:100%;box-sizing:border-box;font:inherit" placeholder="Dictate or paste, any order. Example: 68 year old female, 5 foot 6, 200 pounds, creatinine 1.6, sodium 138, LVEF 45%, no CAD, ASA 3, colectomy"></textarea><div style="margin:6px 0"><button onclick="applyDictation()">Fill inputs</button> <button onclick="clearDict()">Clear</button></div><div id="dictout" style="font-size:13px;line-height:1.5"></div><div style="font-size:12px;color:#555">Runs on this page only. Nothing is stored or sent. Check every filled value.</div></div><div class="panel"><h2>Inputs (amber = needed by at least one incomplete score)</h2><table id="inp"></table></div></div>
 <div id="right"><div id="cards"></div></div>
 </main>
 <footer>
@@ -387,6 +387,78 @@ function upd(id,val){V[id]=toCanon(id,val);if((id==="height"||id==="weight")&&nu
 function setASA(n){V.asa=String(n);document.getElementById("asa").value=String(n);render()}
 function clearAll(){for(const k in V)delete V[k];document.querySelectorAll("#inp input").forEach(e=>e.type==="checkbox"?e.checked=false:e.value="");document.querySelectorAll("#inp select").forEach(e=>e.value="");render()}
 let LAST=[];
+// ---------- dictation parser (runs locally in the page; nothing is sent anywhere)
+const ONES={zero:0,oh:0,one:1,two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9,ten:10,eleven:11,twelve:12,thirteen:13,fourteen:14,fifteen:15,sixteen:16,seventeen:17,eighteen:18,nineteen:19};
+const TENS={twenty:20,thirty:30,forty:40,fifty:50,sixty:60,seventy:70,eighty:80,ninety:90};
+function normNums(s){
+ const o=Object.keys(ONES).join("|"),t=Object.keys(TENS).join("|");
+ s=s.replace(new RegExp("\\b("+t+")(?:[\\s-]+("+Object.keys(ONES).filter(k=>ONES[k]>0&&ONES[k]<10).join("|")+"))?\\b","g"),(m,a,b)=>" "+(TENS[a]+(b?ONES[b]:0))+" ");
+ s=s.replace(new RegExp("\\b("+o+")\\b","g"),(m,a)=>" "+ONES[a]+" ");
+ s=s.replace(/(\d+)\s+point\s+((?:\d\s*)+)/g,(m,a,b)=>a+"."+b.replace(/\s+/g,"")+" ");
+ return s}
+const DPROCS=[["bariatric",/bariatric|sleeve gastrectomy|gastric bypass/],["hernia",/hernia/],["anorectal",/anorectal|hemorrhoid|fistula/],["aortic",/aortic aneurysm|\bevar\b|aortic (?:repair|surgery)|aorto/],["cardiac",/cardiac surgery|open heart|valve replacement|\bcabg surgery\b/],["brain",/craniotomy|brain surgery|neurosurg/],["breast",/mastectomy|breast/],["thor",/lobectomy|thoracic|thoracotomy|vats\b/],["foregut",/whipple|pancrea|hepatectomy|liver resection|gastrectomy|esophag/],["gb",/cholecystectomy|appendectomy|splenectomy|adrenalectomy/],["intest",/colectomy|bowel|colon|colorectal|small intestine|ileostomy|colostomy/],["neck",/thyroid|parathyroid/],["ent",/\bent\b|tonsil|sinus|laryng|septoplasty/],["ob",/hysterectomy|gynecolog|cesarean|c-section|oophorectomy|\bgyn\b/],["ortho",/arthroplasty|total (?:knee|hip)|knee replacement|hip replacement|orthop|fracture|rotator cuff/],["spine",/spine|spinal fusion|laminectomy|discectomy/],["pvasc",/bypass graft|fem(?:oral)?[- ]pop|carotid endarterectomy|amputation|vascular/],["vein",/varicose|vein (?:ablation|stripping)/],["uro",/prostat|nephrectomy|cystectomy|\bturp\b|urolog|cystoscopy|kidney/],["skin",/skin|mohs|melanoma/]];
+function parseDictation(text){
+ let t=" "+normNums(text.toLowerCase().replace(/[,;]/g," | ").replace(/[()]/g," "))+" ";
+ const F_={},units={},sawNums=[];
+ const cut=m=>{t=t.slice(0,m.index)+" ".repeat(m[0].length)+t.slice(m.index+m[0].length)};
+ const NUM="(\\d+(?:\\.\\d+)?)",FILL="(?:\\s+(?:is|was|of|at|level|count|score|value|measured|about|around|total|equals|came back))*\\s*[:=]?\\s*";
+ const val=(kw,id,opts)=>{const m=new RegExp("(?:"+kw+")"+FILL+NUM+(opts&&opts.pct?"\\s*%?":"")).exec(t);if(m){F_[id]=m[1];cut(m);return true}return false};
+ // body size
+ let m;
+ if((m=new RegExp("neck(?:\\s+circumference)?"+FILL+NUM+"\\s*(cm|centimeters?|in|inch|inches)?\\b").exec(t))){const v=parseFloat(m[1]);const u=m[2]?(/^c/.test(m[2])?"cm":"in"):(v<30?"in":"cm");F_.neck=m[1];units.neck=u;cut(m)}
+ if((m=/(\d)\s*(?:feet|foot|ft|')\s*(?:(\d{1,2})\s*(?:inches|inch|in|")?)?/.exec(t))){F_.height=String(+m[1]*12+(m[2]?+m[2]:0));units.height="in";cut(m)}
+ else if((m=new RegExp("height"+FILL+NUM+"\\s*(cm|centimeters?|in|inch|inches)?").exec(t))||(m=new RegExp(NUM+"\\s*(cm|centimeters?)\\b").exec(t))||(m=new RegExp(NUM+"\\s*(inches|inch)\\s+tall").exec(t))){const v=parseFloat(m[1]);const u=m[2]?(/^c/.test(m[2])?"cm":"in"):(v>100?"cm":"in");F_.height=m[1];units.height=u;cut(m)}
+ if((m=new RegExp(NUM+"\\s*(kg|kilograms?|kilos?|lbs?|pounds?)\\b").exec(t))||(m=new RegExp("weigh(?:s|ed|t)?"+FILL+NUM+"\\s*(kg|lbs?|pounds?)?").exec(t))){const u=m[2]?(/^k/.test(m[2])?"kg":"lb"):"kg";F_.weight=m[1];units.weight=u;cut(m)}
+ val("bmi|body mass index","bmi");
+ // age
+ if((m=/(\d{2,3})\s*[- ]?\s*(?:years?|yrs?|y\.?o\.?|yo)\b(?:\s*-?\s*old)?/.exec(t))||(m=/\bage(?:\s+(?:is|of))?\s*(\d{2,3})\b/.exec(t))){F_.age=m[1];cut(m)}
+ // scores
+ if((m=/\basa(?:\s+(?:class|physical status|ps))?(?:\s+(?:is|of))?\s*([1-5]|iv|v|iii|ii|i)\b/.exec(t))){F_.asa=String({i:1,ii:2,iii:3,iv:4,v:5}[m[1]]||m[1]);cut(m)}
+ val("frailty scale|\\bcfs\\b|clinical frailty","cfs");val("katz(?: adl)?","katz");val("\\bsis\\b|six item screener","sis");val("\\bmna\\b|mini nutritional","mna");
+ // labs (specific before general)
+ val("nt[- ]?pro[- ]?bnp","ntbnp");val("\\bbnp\\b|brain natriuretic","bnp");val("(?:hs[- ]?)?troponin","trop");
+ val("hemoglobin a1c|hgb a1c|hba1c|a1c|a one c","hba1c");
+ val("sodium|\\bna\\b","na");val("creatinine|\\bcreat\\b|\\bcr\\b","cr");val("bicarbonate|bicarb|hco3|\\bco2\\b","hco3");val("albumin|\\balb\\b","alb");val("bilirubin|\\bbili\\b","bili");
+ val("hemoglobin|hgb|\\bhb\\b","hgb");val("platelets?|\\bplt\\b","plt");val("\\binr\\b","inr");
+ if((m=new RegExp("(?:lvef|\\bef\\b|ejection fraction)"+FILL+NUM+"(?:\\s*(?:to|-)\\s*\\d+(?:\\.\\d+)?)?\\s*%?").exec(t))||(m=new RegExp(NUM+"\\s*%\\s*(?:lvef|ef|ejection fraction)").exec(t))){F_.lvef=m[1];F_.hasecho="1";cut(m)}
+ // flags
+ const NEG=/\b(no|denies|denied|without|negative for|never|not|neither|nor|free of|absent)\b[^.|]{0,22}$/;
+ const flag=(id,re,yes)=>{const g=new RegExp(re.source,"g");let mm,hit=null;while((mm=g.exec(t))){const pre=t.slice(Math.max(0,mm.index-30),mm.index);const neg=NEG.test(pre)&&!/\bbut\b/.test(pre.split(NEG)[0]||"");if(!neg){hit=yes;break}if(hit===null)hit="0"}if(hit!==null)F_[id]=hit};
+ // procedure
+ for(const [id,re] of DPROCS){if(re.test(t)){F_.proc=id;break}}
+ flag("phtn",/pulmonary hypertension|pulmonary htn|pulm htn/,"1");t=t.replace(/pulmonary hypertension|pulmonary htn|pulm htn/g,m=>" ".repeat(m.length));
+ flag("htn",/hypertension|\bhtn\b|high blood pressure/,"1");
+ flag("heartdz",/\bcad\b|coronary artery disease|heart failure|\bchf\b|\bhfref\b|cardiomyopathy|atrial fibrillation|\bafib\b|\ba-fib\b|valv(?:e|ular) disease|myocardial infarction|\bmi\b|heart attack|heart disease|arrhythmia/,"1");
+ flag("sx",/dyspnea|shortness of breath|\bsob\b|angina|chest pain|syncope|passed out/,"1");
+ flag("emergent",/emergent|emergency|urgent/,"1");
+ flag("acute",/\bacs\b|acute coronary|unstable arrhythmia|decompensated (?:heart failure|chf)|unstable angina/,"1");
+ flag("cied",/pacemaker|\bicd\b|defibrillator|\bcrt\b/,"1");
+ flag("cva",/stroke|\btia\b|\bcva\b/,"1");
+ flag("snore",/snor/,"1");flag("tired",/\btired|fatigue|daytime sleepiness|sleepy/,"1");flag("apnea",/observed apnea|witnessed apnea|stops breathing|apneic episodes/,"1");
+ flag("ponvhx",/\bponv\b|motion sickness|postoperative nausea|post-?op nausea/,"1");flag("opioid",/opioids?|narcotics?/,"1");
+ flag("cirrhosis",/cirrhosis|cirrhotic/,"1");flag("masld",/masld|nafld|fatty liver|steatotic/,"1");flag("dialysis",/dialysis|\besrd\b/,"1");
+ flag("cvother",/diabetes|diabetic|high cholesterol|hyperlipidemia|hypercholesterolemia|family history of (?:premature )?(?:cad|heart)/,"1");
+ if(/\bno (?:previous|prior) echo|\bno echo/.test(t))F_.hasecho="0";else if(/\becho(?:cardiogram)?\b/.test(t)&&F_.hasecho===undefined)F_.hasecho="1";
+ if(F_.hasecho==="1"&&/echo[^.]{0,30}(?:last|past|within|in the)\s*(?:12|twelve)\s*months|recent echo/.test(t))F_.echo12="1";
+ if(/severe (?:aortic|mitral)[^.]{0,12}stenosis|(?:aortic|mitral) stenosis[^.]{0,12}severe/.test(t))F_.valve="s";
+ else if(/severe[^.]{0,20}regurgitation|severe (?:ar|mr)\b/.test(t))F_.valve=/rv failure|right ventricular failure/.test(t)?"rf":"r";
+ if(/\bstents?\b|\bcabg\b|bypass surgery|\bpci\b/.test(t)&&!/\bno (?:stents?|cabg)/.test(t))F_.stent=/(?:recent|new)[^.]{0,12}stent|stent[^.]{0,20}(?:last|within|past)\s*(?:90|ninety)|stent[^.]{0,15}days ago/.test(t)?"2":"1";
+ if(/\bnon-?smoker|never (?:smoked|smoker)|does not smoke|doesn'?t smoke|quit smoking|former smoker|ex-?smoker|no smoking|no tobacco/.test(t))F_.nonsmoker="1";
+ else if(/\bsmoker\b|\bsmokes\b|\bsmoking\b|cigarettes?|tobacco/.test(t))F_.nonsmoker="0";
+ const fe=/\b(?:female|woman|lady|she|her)\b/.exec(t),ma=/\b(?:male|man|gentleman|he|his|him)\b/.exec(t);
+ if(fe&&(!ma||fe.index<ma.index))F_.sex="F";else if(ma)F_.sex="M";
+ return {fields:F_,units}}
+function applyDictation(){
+ const text=document.getElementById("dict").value;const r=parseDictation(text);const done=[];
+ for(const id in r.units){U[id]=r.units[id];const s=document.getElementById("u_"+id);if(s)s.value=r.units[id]}
+ for(const id in r.fields){const el=document.getElementById(id);if(!el)continue;el.value=r.fields[id];
+  if(el.tagName==="SELECT"&&el.value!==r.fields[id]){continue}
+  upd(id,r.fields[id]);const x=F.find(q=>q.id===id);const lab=x.label.replace(/ \(.*\)$/,"");
+  let shown=r.fields[id];if(el.tagName==="SELECT")shown=el.options[el.selectedIndex].text;else if(r.units[id])shown+=" "+r.units[id];
+  done.push(lab+": "+shown)}
+ document.getElementById("dictout").innerHTML=done.length?"<b>Filled "+done.length+" fields:</b> "+done.join("; ")+".<br>Check them below. Anything not mentioned was left as is.":"Nothing recognized. Try phrases like: 68 year old female, creatinine 1.6, sodium 138, LVEF 45%, no CAD, ASA 3, colectomy.";}
+function clearDict(){document.getElementById("dict").value="";document.getElementById("dictout").innerHTML=""}
+
 function render(){
  for(const k in need)delete need[k];
  const out=SCORES.map(([n,fn])=>{const o=fn();o.short=n;if(o.hidden){o.nd=[];return o}
