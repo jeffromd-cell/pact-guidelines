@@ -24,7 +24,7 @@ tr.grp td{background:#1E6B52;font-weight:bold;color:#fff;font-size:12px;padding:
 tr.need td{background:var(--amber)}tr.need input,tr.need select{border-color:var(--amberb)}
 input,select{font:inherit;padding:4px 6px;border:1px solid #b9c4bf;border-radius:4px;width:100%;max-width:170px;background:#fff}
 input[type=checkbox]{width:auto;transform:scale(1.2)}
-.tag{display:inline-block;font-size:10px;background:var(--amberb);color:#3a2a00;border-radius:9px;padding:1px 6px;margin:1px 2px 0 0;font-weight:bold}
+.uw{display:flex;gap:6px;max-width:170px}.uw input{flex:1;min-width:0;max-width:none}.unit{width:auto!important;flex:none}.tag{display:inline-block;font-size:10px;background:var(--amberb);color:#3a2a00;border-radius:9px;padding:1px 6px;margin:1px 2px 0 0;font-weight:bold}
 .card{background:#fff;border:1px solid var(--line);border-radius:8px;margin-bottom:12px;overflow:hidden}
 .card .h{display:flex;justify-content:space-between;align-items:baseline;gap:8px;padding:8px 12px;background:#1E6B52;border-bottom:1px solid var(--line)}
 .card .h b{color:#fff;font-size:15px}.card .h span{font-size:11px;color:#dcebe5}
@@ -42,7 +42,7 @@ a{color:#1b5aa8}ul{margin:4px 0 4px 18px;padding:0}
 </style></head><body>
 <header><h1>PACT Global Risk Calculator</h1>
 <p>Enter each data element once; every score that needs it updates live. Decision support only: verify against source calculators and clinical judgment. Blank yes/no and optional fields are treated as No or not measured; a score asks for an input only when it cannot be calculated without it. Nothing is stored or transmitted; refreshing the page clears all entries. Do not rely on this page for charting without verification.</p></header>
-<div class="bar"><span id="miss"></span><label>Height/neck <select id="uL" onchange="setUnits()" style="width:auto"><option value="cm">cm</option><option value="in">inches</option></select></label><label>Weight <select id="uW" onchange="setUnits()" style="width:auto"><option value="kg">kg</option><option value="lb">pounds</option></select></label><button onclick="copySummary()" class="p">Copy score summary</button><button onclick="clearAll()">Clear all</button><span id="copied"></span></div>
+<div class="bar"><span id="miss"></span><button onclick="copySummary()" class="p">Copy score summary</button><button onclick="clearAll()">Clear all</button><span id="copied"></span></div>
 <main>
 <div id="left"><div class="panel"><h2>Inputs (amber = needed by at least one incomplete score)</h2><table id="inp"></table></div></div>
 <div id="right"><div id="cards"></div></div>
@@ -62,14 +62,25 @@ const F=[];function g(n,geri){F.push({grp:n,geri:geri})}
 function f(id,label,type,o){F.push(Object.assign({id,label,type},o||{}))}
 let GERI=false;
 g("Demographics / body");
-f("age","Age (years)","num");f("sex","Sex","sel",{opts:[["","—"],["M","Male"],["F","Female"]]});
-f("height","Height (cm)","num",{opt:1});f("weight","Weight (kg)","num",{opt:1});f("bmi","BMI (kg/m²)","num",{hint:"Auto-fills from height and weight, or enter directly"});f("neck","Neck circumference (cm)","num",{hint:"Over 40 cm (about 16 in) counts as positive"});
+f("age","Age (years)","num");
+f("sex","Sex","sel",{opts:[["","—"],["M","Male"],["F","Female"]]});
+f("height","Height","num",{opt:1,units:["cm","in"]});
+f("weight","Weight","num",{opt:1,units:["kg","lb"]});
+f("bmi","BMI (kg/m²)","num",{hint:"Auto-fills from height and weight, or enter directly"});
 g("Surgery");
 f("proc","Procedure category","sel",{opts:PROCS.map(p=>[p[0],p[1]])});f("emergent","Emergent / urgent surgery","sel",{opts:YN});
 g("Status / ASA");
 f("asa","ASA class (clinician-assigned)","sel",{opts:[["","—"],["1","1"],["2","2"],["3","3"],["4","4"],["5","5"]]});
 f("adl","Functional status (ADLs)","sel",{opts:[["","—"],["0","Independent"],["0.65","Partially dependent"],["1.03","Totally dependent"]],hint:"PACT: dependent on walker or wheelchair = partially dependent"});
 f("cfs","Clinical Frailty Scale","sel",{opts:CFSL.map((t,i)=>[i?String(i):"",i?t:"—"])});
+g("Elder care screens (shown only if age >65)",1);GERI=true;
+f("katz","Katz ADL score (UAB scale 1–12, 12 = best)","num",{geri:1,hint:"Enter total. PACT Risk Optimization: ≤4 = impaired"});
+f("sis","SIS: number of items missed (0–6)","num",{geri:1,hint:"Six-Item Screener total from RN. PACT: 2 or more = at risk for cognitive dysfunction"});
+f("mna","MNA score (short form, 0–14)","num",{geri:1,hint:"Nestlé Mini Nutritional Assessment total from RN. PACT: 7 or less malnourished; 10 or less document malnutrition"});
+GERI=false;
+g("DASI items, hardest first (first Yes auto-scores everything below it)");
+DASI.forEach((d,i)=>f("d"+i,d[0],"sel",{opts:YN,dasi:1}));
+
 g("Cardiac");
 f("heartdz","History of heart disease (CAD, HF, valvular, arrhythmia)","sel",{opts:YN});f("sx","Dyspnea, angina or syncope symptoms","sel",{opts:YN});f("hasecho","Previous echocardiogram on file","sel",{opts:YN});f("echo12","Echo done within the last 12 months","sel",{opts:YN,echo:1});f("lvef","Most recent LVEF (%)","num",{echo:1});
 g("Cardiac history");
@@ -79,22 +90,23 @@ f("valve","Severe valvular heart disease","sel",{opts:[["","—"],["0","None"],[
 f("timesens","Is the procedure time-sensitive or urgent?","sel",{opts:YN,hint:"Yes: biomarkers and further testing may not be done. No: time allows biomarkers and cardiac evaluation"});
 f("bm30","Biomarkers drawn within the last 30 days","sel",{opts:YN,opt:1});f("newsx","New cardiac symptoms since biomarkers were drawn","sel",{opts:YN,opt:1});f("bnp","BNP (pg/mL = ng/L)","num",{opt:1});f("ntbnp","NT-proBNP (ng/L)","num",{opt:1,hint:"Use BNP or NT-proBNP"});f("trop","hs-troponin (ng/L)","num",{opt:1,hint:"20 ng/L or higher is abnormal"});
 g("Labs");
-f("cr","Creatinine (mg/dL)","num");f("bili","Total bilirubin (mg/dL)","num");f("inr","INR","num");f("na","Sodium (mmol/L)","num");f("alb","Albumin (g/dL)","num");f("hco3","Serum bicarbonate (mmol/L)","num");f("hgb","Hemoglobin (g/dL)","num");f("plt","Platelets (×10⁹/L)","num");f("hba1c","HbA1c (%)","num",{opt:1});f("dialysis","Dialysis ≥2 times in past 7 days","sel",{opts:YN,opt:1,hint:"Blank is treated as No"});
+f("na","Sodium (mmol/L)","num");
+f("cr","Creatinine (mg/dL)","num");
+f("hco3","Serum bicarbonate (mmol/L)","num");
+f("alb","Albumin (g/dL)","num");
+f("bili","Total bilirubin (mg/dL)","num");
+f("hba1c","HbA1c (%)","num",{opt:1});
+f("hgb","Hemoglobin (g/dL)","num");
+f("plt","Platelets (×10⁹/L)","num");
+f("inr","INR","num");
+f("dialysis","Dialysis ≥2 times in past 7 days","sel",{opts:YN,opt:1,hint:"Blank is treated as No"});
 g("Liver");
 f("cirrhosis","Cirrhosis","sel",{opts:YN,opt:1});f("masld","MASLD / NAFLD","sel",{opts:YN,cirr:1,hint:"MASLD = metabolic dysfunction-associated steatotic liver disease, the current name for NAFLD (non-alcoholic fatty liver disease): fat in more than 5% of liver cells plus at least one cardiometabolic risk factor (obesity, diabetes, hypertension, dyslipidemia), without heavy alcohol use or another cause. Mark Yes if either diagnosis is documented."});
 f("vpcat","Surgery type","sel",{opts:VPC,opt:1,cirr:1,hint:"Abdominal: cholecystectomy, colectomy, appendectomy, laparotomy, pancreatectomy. Abdominal wall: inguinal/umbilical/ventral hernia. Vascular: aortic repair, bypass, endarterectomy. Major ortho: TKA, THA, amputation, femoral neck fracture. Chest/cardiac: lobectomy, CABG, valve. Not listed (e.g., ENT, urology, gyn, spine, breast, skin): pick Other."});
 g("Sleep apnea screen");
-f("snore","Snoring loudly","sel",{opts:YN});f("tired","Tired, fatigued or sleepy in daytime","sel",{opts:YN});f("apnea","Observed apnea","sel",{opts:YN});f("htn","Hypertension (treated or diagnosed)","sel",{opts:YN});
+f("snore","Snoring loudly","sel",{opts:YN});f("tired","Tired, fatigued or sleepy in daytime","sel",{opts:YN});f("apnea","Observed apnea","sel",{opts:YN});f("htn","Hypertension (treated or diagnosed)","sel",{opts:YN});f("neck","Neck circumference","num",{units:["cm","in"],hint:"Over 40 cm (about 16 in) counts as positive"});
 g("Postoperative nausea and vomiting");
 f("nonsmoker","Non-smoker","sel",{opts:YN});f("ponvhx","History of PONV or motion sickness","sel",{opts:YN});f("opioid","Postoperative opioids expected","sel",{opts:YN});
-g("Elder care screens (shown only if age >65)",1);GERI=true;
-f("sis","SIS: number of items missed (0–6)","num",{geri:1,hint:"Six-Item Screener total from RN. PACT: 2 or more = at risk for cognitive dysfunction"});
-f("mna","MNA score (short form, 0–14)","num",{geri:1,hint:"Nestlé Mini Nutritional Assessment total from RN. PACT: 7 or less malnourished; 10 or less document malnutrition"});
-f("katz","Katz ADL score (UAB scale 1–12, 12 = best)","num",{geri:1,hint:"Enter total. PACT Risk Optimization: ≤4 = impaired"});
-GERI=false;
-g("DASI items, hardest first (first Yes auto-scores everything below it)");
-DASI.forEach((d,i)=>f("d"+i,d[0],"sel",{opts:YN,dasi:1}));
-
 g("PACT ASA 4 criteria present (check any)");
 A4.forEach((t,i)=>f("a"+i,t,"chk"));
 const A4OSA=A4.findIndex(t=>t.startsWith("OSA"));
@@ -363,18 +375,14 @@ function buildInputs(){
  F.forEach(x=>{
   if(x.grp){h+=`<tr class="grp${x.geri?" geri":""}"><td colspan="2">${x.grp}</td></tr>`;return}
   let c="";
-  if(x.type==="num")c=`<input type="number" step="any" id="${x.id}" oninput="upd('${x.id}',this.value)">`;
+  if(x.type==="num"){const inp=`<input type="number" step="any" id="${x.id}" oninput="upd('${x.id}',this.value)">`;c=x.units?`<div class="uw">${inp}<select id="u_${x.id}" class="unit" onchange="setUnit('${x.id}')">${x.units.map(u=>`<option value="${u}">${u}</option>`).join("")}</select></div>`:inp}
   else if(x.type==="sel")c=`<select id="${x.id}" onchange="upd('${x.id}',this.value)">${x.opts.map(o=>`<option value="${o[0]}">${o[1]}</option>`).join("")}</select>`;
   else c=`<input type="checkbox" id="${x.id}" onchange="upd('${x.id}',this.checked)">`;
   h+=`<tr id="r_${x.id}"${x.geri?' class="geri"':x.cirr?' class="cirr"':x.echo?' class="echo"':""}><td class="l"><span id="lb_${x.id}">${x.label}</span>${x.hint?`<small>${x.hint}</small>`:""}<span class="tags" id="t_${x.id}"></span></td><td>${c}</td></tr>`});
  t.innerHTML=h}
-const U={L:'cm',W:'kg'};
-function toCanon(id,val){if(val===""||isNaN(parseFloat(val)))return val;const x=parseFloat(val);if((id==="height"||id==="neck")&&U.L==="in")return String(x*2.54);if(id==="weight"&&U.W==="lb")return String(x*0.45359237);return val}
-function setUnits(){U.L=document.getElementById("uL").value;U.W=document.getElementById("uW").value;
- const lab={height:["Height",U.L==="in"?"in":"cm"],weight:["Weight",U.W==="lb"?"lb":"kg"],neck:["Neck circumference",U.L==="in"?"in":"cm"]};
- for(const id in lab){document.getElementById("lb_"+id).textContent=lab[id][0]+" ("+lab[id][1]+")";const e=document.getElementById(id);const c=num(id);
-  if(c===null){continue}let d=c;if(id==="weight"&&U.W==="lb")d=c/0.45359237;if(id!=="weight"&&U.L==="in")d=c/2.54;e.value=String(Math.round(d*10)/10)}
- render()}
+const U={height:"cm",weight:"kg",neck:"cm"};
+function toCanon(id,val){if(val===""||isNaN(parseFloat(val)))return val;const x=parseFloat(val);if((id==="height"||id==="neck")&&U[id]==="in")return String(x*2.54);if(id==="weight"&&U[id]==="lb")return String(x*0.45359237);return val}
+function setUnit(id){U[id]=document.getElementById("u_"+id).value;const c=num(id);if(c===null)return;let d=c;if(id==="weight"&&U[id]==="lb")d=c/0.45359237;if(id!=="weight"&&U[id]==="in")d=c/2.54;document.getElementById(id).value=String(Math.round(d*10)/10);render()}
 function upd(id,val){V[id]=toCanon(id,val);if((id==="height"||id==="weight")&&num("height")&&num("weight")){const b=num("weight")/Math.pow(num("height")/100,2);V.bmi=b.toFixed(1);document.getElementById("bmi").value=V.bmi}render()}
 function setASA(n){V.asa=String(n);document.getElementById("asa").value=String(n);render()}
 function clearAll(){for(const k in V)delete V[k];document.querySelectorAll("#inp input").forEach(e=>e.type==="checkbox"?e.checked=false:e.value="");document.querySelectorAll("#inp select").forEach(e=>e.value="");render()}
