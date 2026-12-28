@@ -4252,7 +4252,10 @@ function showRefs(pid,k){
   if(!p||si<0){document.body.innerHTML='<p style="font:18px sans-serif;padding:24px">That reference link is not valid.</p>';return}
   const g=p.stages[si],st=STAGES[si];
   document.title='References: '+st.n;
-  document.body.style.cssText='margin:0;background:#f4f6fb;color:#0a1020;font:17px/1.5 Inter,system-ui,sans-serif';
+  document.documentElement.style.cssText='background:#fff;color-scheme:light';
+  const mt=document.querySelector('meta[name=color-scheme]');if(mt)mt.content='light';
+  document.body.style.cssText='margin:0;background:#fff;color:#0a1020;font:17px/1.5 Inter,system-ui,sans-serif';
+  const stl=document.createElement('style');stl.textContent='html,body{background:#fff!important;color:#0a1020!important}main,main *{color:#0a1020!important;background:transparent!important;opacity:1!important;text-shadow:none!important}main a{background:#0a1020!important;color:#fff!important}main .sub{color:#2b3550!important}';document.head.appendChild(stl);
   document.body.innerHTML=`<main style="max-width:720px;margin:0 auto;padding:22px 18px 40px"><div style="font:600 13px/1.2 monospace;letter-spacing:.08em;text-transform:uppercase;color:#33405e">Periop Odyssey &middot; ${esc(st.n)}</div><h1 style="font:700 26px/1.2 Inter,system-ui,sans-serif;margin:8px 0 4px">References</h1><p style="margin:0 0 18px;color:#33405e">${esc(p.name)}, ${p.age}${p.sex}: ${esc(p.proc)} (fictional teaching case)</p><ol style="padding-left:22px;margin:0">${g.refs.map(k2=>{const r=REFS[k2]||k2;return`<li style="margin:0 0 16px">${esc(r)}<br><a href="${refLink(r)}" target="_blank" rel="noopener" style="display:inline-block;margin-top:6px;padding:8px 14px;border-radius:10px;background:#0a1020;color:#fff;text-decoration:none;font-weight:600">Find on PubMed</a></li>`}).join('')}</ol><p style="margin-top:26px;font-size:14px;color:#33405e">Educational use. Search results open in PubMed; always confirm against the original paper.</p></main>`;
 }
 function start(d){
