@@ -1688,7 +1688,7 @@ function lecOptions(kind){
 }
 function lecBody(){
   const{l,id,p,st,g,z}=lcur(),b=l.beat;
-  const kick=`<div class="lk">${ico(st.i)}<span>Stage ${l.s+1} of 5 &middot; ${esc(st.n)} &middot; ${esc(p.name)}, ${p.age}${p.sex}</span><em>${esc(g.tag)}</em></div>`;
+  const kick=`<div class="lk">${ico(st.i)}<span>Stage ${l.s+1} of 5 &middot; ${esc(st.n)} &middot; ${esc(p.name)}, ${p.age}${p.sex}</span>${z.rd?`<em>${esc(g.tag)}</em>`:''}</div>`;
   if(b==='dos'){const t=l.dt||0,c=p.chart||{},li=a=>`<ul class="lcl">${a.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`;
     const isCT=x=>/^(CT|Chest CT|PET)/.test(x);
     let h='';
@@ -1701,9 +1701,9 @@ function lecBody(){
     else if(t===6)h=li([...(c.img||[]),...p.studies.filter(isCT)]);
     else h=`<div class="lasa ${p.asa===4?'a4':''}"><b>ASA ${p.asa}</b> ${esc(p.asaWhy)}</div><div class="lscores">${p.scores.map(s=>`<div><b>${esc(s[0])} ${esc(s[1])}</b><span>${esc(s[2])}</span></div>`).join('')}</div>`;
     return`${kick}<h2 class="lh" style="margin-bottom:14px">${esc(p.name)}: ${esc(p.proc)}</h2><div class="ldt">${DTABS.map((n,i)=>`<button class="${i===t?'on':''}" data-lact="dt" data-t="${i}">${n}</button>`).join('')}</div><div class="lchart">${h}</div>`}
-  if(b==='scn')return`${kick}<h2 class="lh">${esc(g.t)}</h2><p class="lscn">${esc(g.sc)}</p><div class="ltiles">${g.live.map(x=>`<div class="lt ${x[2]||''}"><small>${esc(x[0])}</small><b>${esc(x[1])}</b></div>`).join('')}</div>`;
+  if(b==='scn')return`${kick}<h2 class="lh">${esc(st.n)}</h2><p class="lscn">${esc(g.sc)}</p><div class="ltiles">${g.live.map(x=>`<div class="lt ${x[2]||''}"><small>${esc(x[0])}</small><b>${esc(x[1])}</b></div>`).join('')}</div>`;
   if(b==='poll')return`${kick}<h2 class="lq">${esc(g.q)}</h2><div class="lhint">${z.rd?'Revealed':'Ask the room, then reveal'}</div>${lecOptions('d')}`;
-  if(b==='teach'){const n=l.all?g.teach.length:z.tc;return`${kick}<h2 class="lh">Teaching: ${esc(g.t.replace(/^[^:]*:\s*/,''))}</h2><div class="lteach">${g.teach.map((t,i)=>i<n?`<div class="ltc"><h4>${esc(t[0])}</h4><p>${esc(t[1])}</p></div>`:`<div class="ltc ghost"><h4>Point ${i+1}</h4><p>Press Space to reveal</p></div>`).join('')}</div>`}
+  if(b==='teach'){const n=l.all?g.teach.length:z.tc;return`${kick}<h2 class="lh">Teaching${z.rd?': '+esc(g.t.replace(/^[^:]*:\s*/,'')):''}</h2><div class="lteach">${g.teach.map((t,i)=>i<n?`<div class="ltc"><h4>${esc(t[0])}</h4><p>${esc(t[1])}</p></div>`:`<div class="ltc ghost"><h4>Point ${i+1}</h4><p>Press Space to reveal</p></div>`).join('')}</div>`}
   if(b==='board')return`${kick}<h2 class="lq">${esc(g.bq.q)}</h2><div class="lhint">Board check &middot; ${z.rb?'Revealed':'Ask the room, then reveal'}</div>${lecOptions('b')}${z.rb?`<div class="lbx">${esc(g.bq.x)}</div>`:''}`;
   if(b==='ev'){const ev=p.ev,o=order(ev.items.length,id+'ev'),n=l.all?o.length:z.ec;return`${kick}<h2 class="lq">${esc(ev.q)}</h2><div class="lhint">Evidence review &middot; ${n>=o.length?'All revealed':'Ask the room: relevant or detractor? Space reveals the next item'}</div><div class="lopts">${o.map((j,k)=>{const it=ev.items[j],r=k<n;return`<div class="lo ${r?(it[1]?'v2':'v0'):''}"><span class="llet">${L[k]}</span><span class="lot">${esc(it[0])}${r&&k===n-1?`<span class="lfb">${esc(it[2])}</span>`:''}</span>${r?`<span class="lvd">${it[1]?'Relevant':'Detractor'}</span>`:''}</div>`}).join('')}</div>`}
   if(b==='plan')return`${kick}<h2 class="lq">${esc(g.bq2.q)}</h2><div class="lhint">Planning question &middot; ${z.rp?'Revealed':'Ask the room, then reveal'}</div>${lecOptions('p')}${z.rp?`<div class="lbx">${esc(g.bq2.x)}</div>`:''}`;
@@ -1874,7 +1874,7 @@ function stageCard(pi,si){
   const jumps=S.sel.map((x,i)=>i===pi?'':`<button class="jp" data-act="go" data-p="${i}" data-s="${frontier(x)}">${esc(pat(x).name)} &middot; ${STAGES[frontier(x)].s} &rarr;</button>`).join('');
   const allDone=S.sel.every(x=>stats(x).steps===5);
   const nextBtn=fin?(nxt?`<button class="btn pri" data-act="go" data-p="${pi}" data-s="${si+1}">Next: ${nxt.n} &rarr;</button>`:(allDone?`<button class="btn pri" data-act="debrief">Open debrief &rarr;</button>`:`<button class="btn" disabled>Journey complete</button>`)):`<button class="btn" disabled>Finish the board and planning checks to continue</button>`;
-  return`<section class="stage" style="--ac:${st.c}" id="stagecard"><div class="sh"><div class="skick">${ico(st.i)} Stage ${si+1} of 5 &middot; ${esc(st.n)} &middot; ${esc(p.name)}</div><h2 class="stitle">${esc(g.t)}</h2><span class="tagp">${esc(g.tag)}</span>${flow}</div>
+  return`<section class="stage" style="--ac:${st.c}" id="stagecard"><div class="sh"><div class="skick">${ico(st.i)} Stage ${si+1} of 5 &middot; ${esc(st.n)} &middot; ${esc(p.name)}</div><h2 class="stitle">${esc(st.n)}</h2>${decided?`<span class="tagp">${esc(g.tag)}</span>`:''}${flow}</div>
    <div class="sb"><div><div class="lab">Scenario</div><p class="scn">${esc(g.sc)}</p><div class="live">${g.live.map(l=>`<div class="tile ${l[2]||''}"><small>${esc(l[0])}</small><b>${esc(l[1])}</b></div>`).join('')}</div></div>
    ${evb}${hasEv&&!evDone?'<div class="lockn">Submit the evidence review to unlock the decision.</div>':`<div><div class="lab">Decision</div><div class="q">${esc(g.q)}</div><div class="opts">${opts}</div></div>`}${teach}${board}${plan}${refs}</div>
    <div class="sf"><button class="btn" data-act="go" data-p="${pi}" data-s="${Math.max(0,si-1)}" ${si===0?'disabled':''}>&larr; Back</button><div class="jump">${jumps}</div>${nextBtn}</div></section>`;
