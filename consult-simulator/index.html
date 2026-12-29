@@ -1,12 +1,12 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" class="tm-text">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Perioperative Consult Simulator</title>
 <meta name="description" content="Interactive, case-based perioperative consult simulations for anesthesiology and perioperative medicine learners.">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🩺</text></svg>">
-<link rel="stylesheet" href="assets/fonts-c59a42.css">
+
 <style>
   :root{
     --paper:#eef2f1; --paper-raised:#ffffff; --ink:#1b2430; --ink-soft:#4c5866; --ink-faint:#7c8894;
@@ -21,30 +21,30 @@
     }
   }
   *{box-sizing:border-box}
-  body{margin:0;background:var(--paper);color:var(--ink);font-family:'IBM Plex Sans',system-ui,sans-serif;line-height:1.55;-webkit-font-smoothing:antialiased}
+  body{margin:0;background:var(--paper);color:var(--ink);font-family:'Source Serif 4',system-ui,sans-serif;line-height:1.55;-webkit-font-smoothing:antialiased}
   .wrap{max-width:860px;margin:0 auto;padding:72px 28px 80px}
-  .eyebrow{font-family:'IBM Plex Mono',monospace;font-size:12px;letter-spacing:.09em;text-transform:uppercase;color:var(--accent-ink);margin-bottom:10px}
-  h1,h2,h3{font-family:'Source Serif 4',Georgia,serif;font-weight:600;margin:0 0 .4em;text-wrap:balance}
+  .eyebrow{font-family:Archivo,monospace;font-size:12px;letter-spacing:.09em;text-transform:uppercase;color:var(--accent-ink);margin-bottom:10px}
+  h1,h2,h3{font-family:Archivo,"Helvetica Neue",Arial,sans-serif;font-weight:600;margin:0 0 .4em;text-wrap:balance}
   h1{font-size:clamp(32px,5vw,46px);line-height:1.1}
   .lede{font-size:17px;color:var(--ink-soft);max-width:62ch;margin:0 0 44px}
-  .section-label{font-family:'IBM Plex Mono',monospace;font-size:11.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-faint);border-top:1px solid var(--hairline);padding-top:16px;margin-bottom:16px}
+  .section-label{font-family:Archivo,monospace;font-size:11.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-faint);border-top:1px solid var(--hairline);padding-top:16px;margin-bottom:16px}
   .cases{display:grid;gap:16px}
   .case{display:block;text-decoration:none;color:inherit;background:var(--paper-raised);border:1px solid var(--hairline);border-radius:var(--radius);padding:22px 24px;box-shadow:var(--shadow);transition:border-color .12s ease}
   a.case:hover{border-color:var(--accent)}
   .case h3{font-size:22px;margin-bottom:6px}
   .case p{margin:0 0 14px;color:var(--ink-soft);font-size:14.5px;max-width:64ch}
   .meta{display:flex;flex-wrap:wrap;gap:8px}
-  .chip{font-family:'IBM Plex Mono',monospace;font-size:11px;padding:3px 9px;border-radius:20px;background:var(--accent-soft);color:var(--accent-ink)}
+  .chip{font-family:Archivo,monospace;font-size:11px;padding:3px 9px;border-radius:20px;background:var(--accent-soft);color:var(--accent-ink)}
   .go{margin-top:14px;font-weight:600;font-size:14px;color:var(--accent-ink)}
   .case.soon{opacity:.6;box-shadow:none;background:transparent;border-style:dashed}
   .how{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:18px;margin:8px 0 44px}
   .how div{font-size:14px;color:var(--ink-soft)}
-  .how b{display:block;color:var(--ink);font-family:'Source Serif 4',Georgia,serif;font-size:16px;margin-bottom:2px}
+  .how b{display:block;color:var(--ink);font-family:Archivo,"Helvetica Neue",Arial,sans-serif;font-size:16px;margin-bottom:2px}
   footer{margin-top:56px;padding-top:18px;border-top:1px solid var(--hairline);font-size:12.5px;color:var(--ink-faint)}
 </style>
-</head>
+<link rel="stylesheet" href="assets/tm-brand.css"></head>
 <body>
-<div class="wrap">
+<div class="tm-head no-print"><div class="tm-in"><a class="tm-back" href="../teaching-hub/">&larr; Teaching Hub</a><span class="tm-sep"></span><span class="tm-org">UAB PACT</span><span class="tm-mod">Simulator home</span><nav class="tm-nav" aria-label="Teaching modules"><a href="../periop-quiz/" data-tm="quiz">Quiz bank</a><span class="tm-grp">Simulations</span><a href="../consult-simulator/lab/#case-1" data-tm="c1" title="Alvarez, cholecystectomy">Case 1</a><a href="../consult-simulator/lab/#case-2" data-tm="c2" title="Chen, total knee">Case 2</a><a href="../consult-simulator/lab/#case-3" data-tm="c3" title="Foster, hernia repair">Case 3</a><a href="../consult-simulator/lab/#case-4" data-tm="c4" title="Higgins, hip fracture">Case 4</a><a href="../consult-simulator/lab/#case-5" data-tm="c5" title="Marsh, knee replacement">Case 5</a><a href="../consult-simulator/cases/one-day-knee/" data-tm="knee">Case 6: One-Day Knee</a><span class="tm-grp"></span><a href="../periop-odyssey/" data-tm="ody">Periop Odyssey</a></nav></div></div><div class="wrap">
   <div class="eyebrow">Perioperative Consult Simulator</div>
   <h1>Practice the consult, not just the checklist.</h1>
   <p class="lede">Case-based simulations for anesthesiology and perioperative medicine learners. Each case walks you through a real-feeling preoperative consult, one stage at a time, with immediate rationale for every choice and a debrief that separates what was modifiable from what was bad luck.</p>
@@ -86,5 +86,5 @@
 
   <footer>Fictional patients, built for education. These simulations are teaching exercises and are not clinical guidance for any real patient.</footer>
 </div>
-</body>
+<footer class="tm-foot no-print"><div class="tm-in"><span class="tm-note">UAB PACT Preoperative Assessment, Consultation &amp; Treatment Clinic. For education only; fictional or de-identified content, not clinical guidance for any real patient.</span><span><a href="../teaching-hub/">Teaching Hub</a> &middot; <a href="../consult-simulator/lab/">Simulator lab</a> &middot; <a href="../periop-quiz/">Quiz bank</a> &middot; <a href="../consult-simulator/cases/one-day-knee/">Case 6: One-Day Knee</a> &middot; <a href="../periop-odyssey/">Periop Odyssey</a></span></div></footer></body>
 </html>
