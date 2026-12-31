@@ -35,6 +35,7 @@ body::before,body::after{display:none!important}
 .tm-foot{margin-top:56px;border-top:1px solid var(--tm-rule);font-family:var(--tm-head);font-size:.8125rem;color:var(--tm-mut)}
 .tm-foot .tm-in{padding:18px 24px 30px;gap:8px 20px}
 .tm-foot a{color:var(--tm-g);font-weight:600;text-decoration:none}.tm-foot a:hover{text-decoration:underline;text-underline-offset:3px}
+.tm-foot .tm-cred{display:block;margin-top:6px}
 .tm-foot .tm-note{flex:1 1 360px}
 @media(max-width:640px){.tm-in{padding:8px 14px}.tm-sep,.tm-mod{display:none}.tm-nav{margin-left:0;width:100%}}
 @media print{.tm-head,.tm-foot{display:none!important}}
