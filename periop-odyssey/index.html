@@ -1139,6 +1139,11 @@ P.forEach(p=>{
   const ad=ADD[p.id];if(ad){ad.st.forEach(t=>p.studies.push(t));ad.lb.forEach(([i,t])=>p.labs.splice(i,0,t))}
   const x=X[p.id];if(!x)return;
   p.scores.unshift(["Gupta MICA",x.mica[0],x.mica[1]]);
+  {const AUB={p1:[3,"Heart disease (NSTEMI), Hgb 9.4 below 12, exertional dyspnea: elevated (2 or more)"],p2:[2,"Heart disease (severe AS, HFpEF), Hgb 9.6 below 12; no dyspnea, angina or syncope: elevated (2 or more)"],p3:[1,"Hgb 11.2 below 12 only: low (below 2)"],p4:[0,"No heart disease, Hgb 14.0, age 44, no dyspnea, angina or syncope: low"],p5:[2,"RV dysfunction with pulmonary hypertension counted as heart disease, plus dyspnea from COPD GOLD 3 (assumed exertional): elevated"],p6:[4,"Heart disease, age 79 (75 or older), Hgb 11.6 below 12, NYHA II dyspnea: elevated"],p7:[1,"Hgb 9.2 below 12 only: low (below 2)"],p8:[1,"Hgb 8.4 below 12 only: low (below 2)"],p9:[1,"Heart disease (DES 5 months ago); age 74 is below 75 and Hgb 13.0: low (below 2)"],p10:[0,"No heart disease, age 61, Hgb 12.8, no dyspnea, angina or syncope: low"]}[p.id];
+   p.scores=p.scores.filter(s=>!/^AUB-HAS2/.test(s[0]));const ix=p.scores.findIndex(s=>/^RCRI/.test(s[0]));const r=ix>=0?p.scores.splice(ix,1)[0]:["RCRI","?",""];
+   p.scores.splice(1,0,r,["AUB-HAS2",String(AUB[0]),AUB[1]+". 1 point each: heart disease, age 75 or older, Hgb below 12, dyspnea/angina/syncope, urgent or emergent surgery (none here)."])}
+  
+  
   p.ev=x.ev;
   ["pat","pre","or"].forEach(k=>{
     const st=p.stages.find(s=>s.k===k),b=x.q2[k];st.bq2={q:b.q,o:b.o,a:b.a,x:b.x};
